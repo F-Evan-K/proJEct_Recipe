@@ -222,6 +222,43 @@ test("multiple accounts, owner approval, roles and session lifecycle", async (t)
         await agent().post("/api/v1/auth/login").send(body).expect(401);
       await agent().post("/api/v1/auth/login").send(body).expect(429);
     });
+    await t.test("parallel invalid logins cannot exceed the limit", async () => {
+      const body = {
+        email: key + "-burst@example.test",
+        password: "incorrect",
+      };
+      const statuses = await Promise.all(
+        Array.from({ length: 15 }, () =>
+          agent().post("/api/v1/auth/login").send(body).then((r) => r.status),
+        ),
+      );
+      assert.equal(statuses.filter((s) => s === 401).length, 10);
+      assert.equal(statuses.filter((s) => s === 429).length, 5);
+    });
+    await t.test("a successful login clears earlier failed attempts", async () => {
+      const email = key + "-recover@example.test";
+      const user = await db.user.create({
+        data: {
+          name: "Recover test",
+          email,
+          passwordHash: await hashPassword(password),
+          role: "STAFF",
+          active: true,
+        },
+      });
+      ids.push(user.id);
+      for (let i = 0; i < 9; i++)
+        await agent()
+          .post("/api/v1/auth/login")
+          .send({ email, password: "incorrect" })
+          .expect(401);
+      await agent().post("/api/v1/auth/login").send({ email, password }).expect(201);
+      for (let i = 0; i < 9; i++)
+        await agent()
+          .post("/api/v1/auth/login")
+          .send({ email, password: "incorrect" })
+          .expect(401);
+    });
   } finally {
     await db.user.deleteMany({ where: { id: { in: ids } } });
     await app.close();
