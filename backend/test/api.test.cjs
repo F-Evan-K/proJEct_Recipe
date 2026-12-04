@@ -49,6 +49,52 @@ test("decimal recipe aggregation and shared ingredient shortage", () => {
     /Duplicate/,
   );
 });
+test("plan buffer and confirmed incoming stock are applied transparently", () => {
+  const ingredient = {
+    id: 1,
+    name: "Chicken",
+    unit: "kg",
+    quantity: new Prisma.Decimal("4.5"),
+  };
+  const menus = [
+    {
+      id: 1,
+      name: "A",
+      active: true,
+      recipe: [{ quantity: new Prisma.Decimal("0.2"), ingredient }],
+    },
+  ];
+  const items = [{ menuId: 1, portions: 30 }];
+  const plain = calculatePlan(items, menus).ingredients[0];
+  assert.deepEqual(
+    [plain.required, plain.buffer, plain.planned, plain.incoming, plain.shortage],
+    [6, 0, 6, 0, 1.5],
+  );
+  const result = calculatePlan(items, menus, {
+    bufferPercent: 10,
+    incoming: [{ ingredientId: 1, quantity: 1 }],
+  });
+  const line = result.ingredients[0];
+  assert.equal(result.bufferPercent, 10);
+  assert.deepEqual(
+    [line.required, line.buffer, line.planned, line.available, line.incoming, line.shortage],
+    [6, 0.6, 6.6, 4.5, 1, 1.1],
+  );
+  const covered = calculatePlan(items, menus, {
+    incoming: [{ ingredientId: 1, quantity: 5 }],
+  }).ingredients[0];
+  assert.equal(covered.shortage, 0);
+  assert.throws(
+    () =>
+      calculatePlan(items, menus, {
+        incoming: [
+          { ingredientId: 1, quantity: 1 },
+          { ingredientId: 1, quantity: 2 },
+        ],
+      }),
+    /Duplicate ingredient/,
+  );
+});
 test("real MySQL API lifecycle, validation, idempotency, and persistence", async (t) => {
   const module = await Test.createTestingModule({
     imports: [AppModule],
@@ -211,6 +257,40 @@ test("real MySQL API lifecycle, validation, idempotency, and persistence", async
       ),
       5,
     );
+    await t.test("a newer approved plan supersedes the earlier one for the same date", async () => {
+      const second = (
+        await post("/kitchen-plans", {
+          ...planBody,
+          idempotencyKey: key + "-plan-2",
+          bufferPercent: 10,
+          incoming: [{ ingredientId: ingredient.id, quantity: 0.5 }],
+        }).expect(201)
+      ).body;
+      plans.push(second.id);
+      const line = second.snapshot.ingredients[0];
+      assert.deepEqual([line.planned, line.incoming], [6.6, 0.5]);
+      await post("/kitchen-plans/" + second.id + "/approve", {}).expect(201);
+      const sameDay = (
+        await client
+          .get("/api/v1/kitchen-plans")
+          .query({ businessDate: planBody.businessDate })
+          .expect(200)
+      ).body.filter((p) => plans.includes(p.id));
+      assert.deepEqual(
+        sameDay.map((p) => [p.id, p.status]).sort((a, b) => a[0] - b[0]),
+        [
+          [plan.id, "SUPERSEDED"],
+          [second.id, "APPROVED"],
+        ],
+      );
+      await post("/kitchen-plans/" + plan.id + "/approve", {}).expect(409);
+      await post("/kitchen-plans", {
+        ...planBody,
+        idempotencyKey: key + "-plan-3",
+        forecastRunId: 2147483647,
+      }).expect(400);
+      await post("/kitchen-plans/preview", { items, bufferPercent: 51 }).expect(400);
+    });
     await t.test("waste decreases stock exactly once", async () => {
       const waste = {
         ingredientId: ingredient.id,

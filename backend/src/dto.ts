@@ -123,6 +123,17 @@ export class PlanItemDto {
   @ApiProperty({ type: Number, required: true })
   portions: number;
 }
+export class IncomingStockDto {
+  @IsInt()
+  @Min(1)
+  @ApiProperty({ type: Number, required: true })
+  ingredientId: number;
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @Min(0)
+  @Max(100000000)
+  @ApiProperty({ type: Number, required: true })
+  quantity: number;
+}
 export class PlanPreviewDto {
   @IsArray()
   @ArrayMinSize(1)
@@ -131,6 +142,19 @@ export class PlanPreviewDto {
   @Type(() => PlanItemDto)
   @ApiProperty({ type: () => PlanItemDto, isArray: true, required: true })
   items: PlanItemDto[];
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(50)
+  @ApiProperty({ type: Number, required: false, description: "Safety buffer in percent (0–50)" })
+  bufferPercent?: number;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => IncomingStockDto)
+  @ApiProperty({ type: () => IncomingStockDto, isArray: true, required: false })
+  incoming?: IncomingStockDto[];
 }
 export class PlanDto extends PlanPreviewDto {
   @IsDateString({ strict: true })
@@ -142,6 +166,11 @@ export class PlanDto extends PlanPreviewDto {
   @MaxLength(100)
   @ApiProperty({ type: String, required: true })
   idempotencyKey: string;
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @ApiProperty({ type: Number, required: false, description: "Forecast run the portions were copied from" })
+  forecastRunId?: number;
 }
 export class SaleDto {
   @IsInt()

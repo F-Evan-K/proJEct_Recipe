@@ -81,14 +81,18 @@ model DailySale {
 }
 
 model KitchenPlan {
-  id             Int       @id @default(autoincrement())
-  businessDate   DateTime  @db.Date
-  status         String    @default("DRAFT") @db.VarChar(16)
+  id             Int          @id @default(autoincrement())
+  businessDate   DateTime     @db.Date
+  status         String       @default("DRAFT") @db.VarChar(16)
   snapshot       Json
-  idempotencyKey String    @unique @db.VarChar(120)
-  requestHash    String    @db.VarChar(64)
+  idempotencyKey String       @unique @db.VarChar(120)
+  requestHash    String       @db.VarChar(64)
   approvedAt     DateTime?
-  createdAt      DateTime  @default(now())
+  createdAt      DateTime     @default(now())
+  forecastRunId  Int?
+  forecastRun    ForecastRun? @relation(fields: [forecastRunId], references: [id], onDelete: SetNull)
+
+  @@index([businessDate])
 }
 
 enum BacktestStatus {
@@ -135,6 +139,7 @@ model ForecastRun {
   result       Json
   generatedAt  DateTime          @default(now())
   items        ForecastRunItem[]
+  plans        KitchenPlan[]
 
   @@index([targetDate, generatedAt])
 }
