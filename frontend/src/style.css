@@ -63,3 +63,14 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .backtest-chart-pair span { width: 10px; border-radius: 2px 2px 0 0; background: #34563e; }
 .backtest-chart-pair span + span { background: #ad7549; }
 @media (max-width: 760px) { .backtest-controls { grid-template-columns: 1fr; } .backtest-body { padding: 0 16px 16px; } }
+.accuracy-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 23px; }
+.accuracy-summary > div { background: #f5f7f2; border-radius: 8px; padding: 12px 14px; display: grid; gap: 3px; }
+.accuracy-summary span { font-size: 10px; color: #5f6d58; }
+.accuracy-summary b { font-family: Manrope, sans-serif; font-size: 20px; color: #34563e; }
+.accuracy-summary small { font-size: 10px; color: #6b7764; }
+.muted-note { padding: 0 23px; }
+.accuracy-details { padding: 0 23px 18px; }
+.accuracy-details > summary { cursor: pointer; font-size: 11px; color: #4f6447; padding: 10px 0; }
+.forecast-meta { font-size: 10px; color: #5f6d58; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) { .accuracy-summary { grid-template-columns: repeat(2, 1fr); } }

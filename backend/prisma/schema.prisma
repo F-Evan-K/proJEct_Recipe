@@ -22,16 +22,17 @@ model Ingredient {
 }
 
 model MenuItem {
-  id        Int          @id @default(autoincrement())
-  name      String       @unique @db.VarChar(100)
-  category  String       @db.VarChar(60)
-  price     Decimal      @db.Decimal(12, 2)
-  emoji     String       @default("🍽️") @db.VarChar(16)
-  active    Boolean      @default(true)
+  id        Int               @id @default(autoincrement())
+  name      String            @unique @db.VarChar(100)
+  category  String            @db.VarChar(60)
+  price     Decimal           @db.Decimal(12, 2)
+  emoji     String            @default("🍽️") @db.VarChar(16)
+  active    Boolean           @default(true)
   recipe    RecipeLine[]
   sales     DailySale[]
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  forecasts ForecastRunItem[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
 }
 
 model RecipeLine {
@@ -118,6 +119,39 @@ model ForecastBacktest {
 
   @@index([status, availableAt])
   @@index([status, leaseUntil])
+}
+
+// A forecast that was actually shown to the kitchen, kept so it can later be
+// compared with the sales that happened (separate from backtests).
+model ForecastRun {
+  id           Int               @id @default(autoincrement())
+  targetDate   DateTime          @db.Date
+  modelVersion String            @db.VarChar(40)
+  dataHash     String            @db.VarChar(64)
+  status       String            @db.VarChar(20)
+  windowStart  DateTime?         @db.Date
+  windowEnd    DateTime?         @db.Date
+  createdById  Int?
+  result       Json
+  generatedAt  DateTime          @default(now())
+  items        ForecastRunItem[]
+
+  @@index([targetDate, generatedAt])
+}
+
+model ForecastRunItem {
+  id           Int         @id @default(autoincrement())
+  runId        Int
+  menuId       Int
+  status       String      @db.VarChar(20)
+  method       String?     @db.VarChar(20)
+  quantity     Int?
+  observations Int         @default(0)
+  run          ForecastRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  menu         MenuItem    @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, menuId])
+  @@index([menuId])
 }
 
 enum UserRole {
