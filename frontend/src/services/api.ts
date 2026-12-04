@@ -26,9 +26,20 @@ export async function apiRequest<T>(
       ...options.headers,
     },
   });
-  const data = await response.json();
+  const text = response.status === 204 ? "" : await response.text();
+  let data: {
+    error?: string | { message?: string | string[] };
+  } | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      if (response.ok)
+        throw new ApiError("Respons server tidak dapat dibaca.", response.status);
+    }
+  }
   if (!response.ok) {
-    const error = data.error;
+    const error = data?.error;
     if (response.status === 401 && !path.startsWith("/auth/"))
       window.dispatchEvent(new Event("kitchenflow:unauthorized"));
     throw new ApiError(
@@ -40,7 +51,7 @@ export async function apiRequest<T>(
       response.status,
     );
   }
-  return data as T;
+  return data as unknown as T;
 }
 export type ApiIngredient = {
   id: number;

@@ -11,6 +11,7 @@ import type { Page, ModalType, Food, StockItem, WasteRecord } from "../types";
 import { initialFoods, initialStock, initialWastes } from "../data/demo";
 import { apiMode, kitchenApi } from "../services/api";
 import { applyMenuEdit, type MenuEdit } from "../utils/recipe-editor";
+import { aggregateRequirements, findIngredient } from "../utils/workspace";
 import { apiRequest } from "../services/api";
 import { tomorrowDate } from "../types/forecast";
 function useWorkspaceState() {
@@ -35,9 +36,11 @@ function useWorkspaceState() {
   const [pending, setPending] = useState(false);
   const mutationLock = useRef(false);
   const requestKeys = useRef(new Map<string, string>());
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const notify = (s: string) => {
     setToast(s);
-    setTimeout(() => setToast(""), 4000);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 4000);
   };
   const go = (p: Page) => {
     setPage(p);
@@ -61,7 +64,7 @@ function useWorkspaceState() {
             category: m.category,
             price: Number(m.price),
             emoji: m.emoji,
-            forecast: 0,
+            forecast: current.find((f) => f.id === m.id)?.forecast ?? 0,
             portions: current.find((f) => f.id === m.id)?.portions ?? 0,
             chicken: Number(
               m.recipe.find((l) => l.ingredient.name === "Daging ayam")
@@ -122,8 +125,7 @@ function useWorkspaceState() {
       return false;
     }
     const name = String(data.get("name"));
-    const fingerprint = JSON.stringify([type, ...data.entries()]);
-    try {
+    const fingerprint = JSON.stringify([type, ...data.entries()]);    try {
       if (type === "menu")
         await kitchenApi.post("/menus", {
           name,
@@ -132,7 +134,7 @@ function useWorkspaceState() {
           emoji: "🍽️",
         });
       else {
-        const ingredient = stock.find((s) => s.name === name);
+        const ingredient = findIngredient(stock, name);
         if (!ingredient?.id)
           throw Error("Pilih bahan yang sudah terdaftar di inventory.");
         await kitchenApi.post(
@@ -290,42 +292,7 @@ function useWorkspaceState() {
   const total = foods.reduce((a, b) => a + b.portions, 0),
     chicken = foods.reduce((a, b) => a + b.chicken * b.portions, 0),
     rice = foods.reduce((a, b) => a + b.rice * b.portions, 0);
-  const required = new Map<
-    string,
-    { name: string; unit: string; need: number; have: number }
-  >();
-  for (const food of foods) {
-    const lines = food.recipe ?? [
-      {
-        ingredientId: 0,
-        name: "Daging ayam",
-        unit: "kg",
-        quantity: food.chicken,
-      },
-      {
-        ingredientId: 1,
-        name: "Beras premium",
-        unit: "kg",
-        quantity: food.rice,
-      },
-    ];
-    for (const line of lines) {
-      const key = line.name + "|" + line.unit;
-      const entry = required.get(key) ?? {
-        name: line.name,
-        unit: line.unit,
-        need: 0,
-        have:
-          stock.find((s) => s.name === line.name && s.unit === line.unit)
-            ?.qty ?? 0,
-      };
-      entry.need = Number(
-        (entry.need + food.portions * line.quantity).toFixed(6),
-      );
-      required.set(key, entry);
-    }
-  }
-  const requirements = [...required.values()];
+  const requirements = aggregateRequirements(foods, stock);
   const download = () => {
     const rows = [
       "tanggal,menu,estimasi_tersalin,porsi_rencana",

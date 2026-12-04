@@ -1,6 +1,8 @@
 import { MenuEditorModal } from "./MenuEditorModal";
 import { ArrowRight, X, Check, Menu } from "lucide-react";
+import { useState } from "react";
 import { useWorkspace } from "../state/WorkspaceContext";
+import { findIngredient } from "../utils/workspace";
 export function WorkspaceModal() {
   const {
     modal,
@@ -18,7 +20,10 @@ export function WorkspaceModal() {
     pending,
     submitApiData,
   } = useWorkspace();
+  const [ingredientRef, setIngredientRef] = useState("");
   if (modal === "edit-menu") return <MenuEditorModal key={selected.id} />;
+  const chosen =
+    findIngredient(stock, ingredientRef) ?? (stock.length ? stock[0] : undefined);
   return (
     modal && (
       <div className="modal-backdrop" onClick={() => setModal(null)}>
@@ -109,7 +114,7 @@ export function WorkspaceModal() {
                     return;
                   }
                   if (modal === "stock") {
-                    const name = String(d.get("name"));
+                    const name = findIngredient(stock, String(d.get("name")))?.name;
                     setStock(
                       stock.map((s) =>
                         s.name === name
@@ -155,9 +160,15 @@ export function WorkspaceModal() {
                     ? "Bahan"
                     : "Nama " + (modal === "menu" ? "menu" : "bahan")}
                   {modal === "stock" || (apiMode && modal === "waste") ? (
-                    <select name="name">
+                    <select
+                      name="name"
+                      value={chosen ? String(chosen.id ?? chosen.name) : ""}
+                      onChange={(e) => setIngredientRef(e.target.value)}
+                    >
                       {stock.map((s) => (
-                        <option key={s.name}>{s.name}</option>
+                        <option key={s.id ?? s.name} value={s.id ?? s.name}>
+                          {s.name}
+                        </option>
                       ))}
                     </select>
                   ) : (
@@ -175,8 +186,12 @@ export function WorkspaceModal() {
                   {modal === "menu"
                     ? "Harga per porsi (Rp)"
                     : modal === "waste"
-                      ? "Jumlah (kg)"
-                      : "Jumlah tambahan (sesuai satuan bahan)"}
+                      ? apiMode && chosen
+                        ? `Jumlah (${chosen.unit})`
+                        : "Jumlah (sesuai satuan bahan)"
+                      : chosen
+                        ? `Jumlah tambahan (${chosen.unit})`
+                        : "Jumlah tambahan (sesuai satuan bahan)"}
                   <input
                     name={modal === "menu" ? "price" : "qty"}
                     type="number"
