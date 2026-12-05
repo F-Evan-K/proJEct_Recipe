@@ -36,6 +36,14 @@ function Scores({ summary }: { summary: BacktestSummary }) {
                   </tr>
                 );
               })}
+              {summary.scores.candidateV2 && (
+                <tr className="backtest-candidate">
+                  <th scope="row">Kandidat v2 <small>(uji coba, belum dipakai)</small></th>
+                  <td>{number.format(summary.scores.candidateV2.mae)}</td>
+                  <td>{summary.scores.candidateV2.wape === null ? "—" : number.format(summary.scores.candidateV2.wape) + "%"}</td>
+                  <td>{summary.scores.candidateV2.bias > 0 ? "+" : ""}{number.format(summary.scores.candidateV2.bias)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -84,11 +92,11 @@ function PredictionsChart({ menu }: { menu: BacktestResult["menus"][number] }) {
 }
 
 function exportCsv(run: BacktestDetail, result: BacktestResult) {
-  const header = "run_id,source_hash,versi_model,menu_id,tanggal,status,riwayat_valid,riwayat_terakhir,aktual,baseline,random_forest,kitchenflow,model_terpilih";
+  const header = "run_id,source_hash,versi_model,menu_id,tanggal,status,riwayat_valid,riwayat_terakhir,aktual,baseline,random_forest,kitchenflow,model_terpilih,kandidat_v2";
   const rows = result.menus.flatMap(menu => menu.days.map(day => [
     run.id, run.sourceHash, result.modelVersion, menu.menuId, day.date, day.status,
     day.historyCount, day.lastHistoryDate, day.actual,
-    ...(day.status === "SCORED" ? [day.baseline, day.randomForest, day.selected, day.selectedMethod] : ["", "", "", ""]),
+    ...(day.status === "SCORED" ? [day.baseline, day.randomForest, day.selected, day.selectedMethod, day.candidateV2 ?? ""] : ["", "", "", "", ""]),
   ].join(",")));
   const url = URL.createObjectURL(new Blob([[header, ...rows].join("\r\n")], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
@@ -102,6 +110,7 @@ export function BacktestReport({ run, result }: { run: BacktestDetail; result: B
   const [menuId, setMenuId] = useState(result.menus[0]?.menuId);
   const [onlyScored, setOnlyScored] = useState(false);
   const menu = result.menus.find(item => item.menuId === menuId);
+  const hasV2 = Boolean(result.candidates?.candidateV2);
   return (
     <div className="backtest-report">
       <div className="backtest-report-heading">
@@ -118,6 +127,13 @@ export function BacktestReport({ run, result }: { run: BacktestDetail; result: B
         MAE adalah rata-rata selisih dalam porsi. WAPE kosong jika total penjualan aktual nol.
         Bias positif berarti prediksi cenderung terlalu tinggi. KitchenFlow memilih model di setiap tanggal memakai riwayat sebelum tanggal itu.
       </p>
+      {hasV2 && (
+        <p className="backtest-caption">
+          Kandidat v2 ({result.candidates?.candidateV2}) menambah fitur gajian, libur nasional dan tren.
+          Hanya dinilai di sini; Kitchen Planner tetap memakai {result.modelVersion}. v2 baru layak dipakai
+          kalau unggul di data penjualan asli, bukan hanya di data sintetis.
+        </p>
+      )}
       {menu && (
         <>
           <div className="backtest-report-heading">
@@ -133,7 +149,7 @@ export function BacktestReport({ run, result }: { run: BacktestDetail; result: B
           <div className="table-wrap">
             <table>
               <caption>Validasi harian · {menu.name}</caption>
-              <thead><tr><th>Tanggal</th><th>Aktual</th><th>Baseline</th><th>Random Forest</th><th>KitchenFlow</th><th>Riwayat valid</th><th>Hasil</th></tr></thead>
+              <thead><tr><th>Tanggal</th><th>Aktual</th><th>Baseline</th><th>Random Forest</th><th>KitchenFlow</th>{hasV2 && <th>Kandidat v2</th>}<th>Riwayat valid</th><th>Hasil</th></tr></thead>
               <tbody>
                 {menu.days.filter(day => !onlyScored || day.status === "SCORED").map(day => (
                   <tr key={day.date}>
@@ -141,12 +157,13 @@ export function BacktestReport({ run, result }: { run: BacktestDetail; result: B
                     <td>{day.status === "SCORED" ? day.baseline : "—"}</td>
                     <td>{day.status === "SCORED" ? day.randomForest : "—"}</td>
                     <td>{day.status === "SCORED" ? day.selected : "—"}</td>
+                    {hasV2 && <td>{day.status === "SCORED" ? day.candidateV2 ?? "—" : "—"}</td>}
                     <td>{day.historyCount}{day.lastHistoryDate && <small> · hingga {day.lastHistoryDate}</small>}</td>
                     <td>{day.status === "SCORED" ?
                       (day.selectedMethod === "random_forest" ? "Pilih Random Forest" : "Pilih baseline") : reasons[day.status]}</td>
                   </tr>
                 ))}
-                {onlyScored && !menu.summary.scored && <tr><td colSpan={7}>Tidak ada tanggal yang dapat dinilai.</td></tr>}
+                {onlyScored && !menu.summary.scored && <tr><td colSpan={hasV2 ? 8 : 7}>Tidak ada tanggal yang dapat dinilai.</td></tr>}
               </tbody>
             </table>
           </div>

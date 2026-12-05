@@ -5,7 +5,7 @@ export type BacktestSummary = {
   scored: number;
   expected: number;
   skipped: Partial<Record<SkipReason, number>>;
-  scores: Record<ModelKey, BacktestScore> | null;
+  scores: (Record<ModelKey, BacktestScore> & { candidateV2?: BacktestScore }) | null;
 };
 
 type Day = { date: string; historyCount: number; lastHistoryDate: string | null; actual: number | null };
@@ -18,12 +18,15 @@ export type BacktestDay = Day & (
     randomForest: number;
     selected: number;
     selectedMethod: "random_forest" | "weekday_mean";
+    candidateV2?: number;
   }
 );
 
 export type BacktestResult = {
   protocol: string;
   modelVersion: string;
+  /** Report-only candidate models (absent in reports made before v2). */
+  candidates?: { candidateV2?: string };
   startDate: string;
   endDate: string;
   summary: BacktestSummary;

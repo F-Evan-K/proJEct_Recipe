@@ -12,6 +12,9 @@ import { jakartaBusinessDate } from "../records/sale-rules";
 
 const protocol = "walk-forward-v1";
 const modelVersion = "daily-sales-v1";
+// Report-only candidate models scored next to v1; part of the run identity so
+// an older stored report (without them) is not reused for the same data.
+const candidates = ["daily-sales-v2-candidate"];
 const maxAttempts = 3;
 const dayMs = 86_400_000;
 const runFields = {
@@ -80,7 +83,7 @@ export class BacktestService implements OnModuleDestroy {
       };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 
-    const sourceHash = createHash("sha256").update(JSON.stringify({ protocol, modelVersion, snapshot })).digest("hex");
+    const sourceHash = createHash("sha256").update(JSON.stringify({ protocol, modelVersion, candidates, snapshot })).digest("hex");
     const existing = await this.db.forecastBacktest.findUnique({ where: { sourceHash }, select: runFields });
     if (existing) return existing;
     try {

@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date, timedelta
 
 from forecast import VERSION, WINDOW_DAYS, eligibility, evaluate_models, metrics
+import forecast_v2
 
 PROTOCOL = "walk-forward-v1"
 
@@ -14,7 +15,8 @@ def summarize(days):
     scores = None
     if scored:
         scores = {}
-        for name in ("baseline", "randomForest", "selected"):
+        # candidateV2 is an extra, report-only column (see forecast_v2.py).
+        for name in ("baseline", "randomForest", "selected", "candidateV2"):
             predictions = [day[name] for day in scored]
             signed_error = sum(predicted - observed for predicted, observed in zip(predictions, actual))
             scores[name] = {
@@ -63,6 +65,7 @@ def replay_menu(menu, dates, observations):
                     randomForest=predictions["forestQuantity"],
                     selected=predictions["quantity"],
                     selectedMethod=predictions["method"],
+                    candidateV2=forecast_v2.predict(history, target),
                 )
         days.append(day)
     return {"menuId": menu["id"], "name": menu["name"], "summary": summarize(days), "days": days}
@@ -86,6 +89,7 @@ def backtest(payload):
     return {
         "protocol": PROTOCOL,
         "modelVersion": VERSION,
+        "candidates": {"candidateV2": forecast_v2.VERSION},
         "startDate": payload["startDate"],
         "endDate": payload["endDate"],
         "summary": summarize([day for menu in menus for day in menu["days"]]),
