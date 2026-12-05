@@ -91,6 +91,19 @@ function useAuthState() {
       setBusy(false);
     }
   }
+  async function updateProfile(name: string) {
+    const res = await apiRequest<{ user: Account }>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+    setUser(res.user);
+  }
+  async function changePassword(currentPassword: string, newPassword: string) {
+    return apiRequest<{ message: string }>("/auth/me/password", {
+      method: "PUT",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  }
   /** Permanently deletes the signed-in account; on success the app returns to the login page. */
   async function deleteAccount(password: string) {
     setBusy(true);
@@ -115,6 +128,8 @@ function useAuthState() {
     register,
     logout,
     deleteAccount,
+    updateProfile,
+    changePassword,
     checkSession,
     isAdmin: user?.role === "ADMIN",
   };

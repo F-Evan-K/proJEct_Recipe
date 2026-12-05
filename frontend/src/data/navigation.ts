@@ -7,4 +7,5 @@ export const pages: Page[] = [
   "Kitchen Planner",
   "Waste Analytics",
   "Kelola Akun",
+  "Pengaturan",
 ];

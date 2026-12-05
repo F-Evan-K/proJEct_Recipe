@@ -5,7 +5,8 @@ export type Page =
   | "AI Forecasting"
   | "Kitchen Planner"
   | "Waste Analytics"
-  | "Kelola Akun";
+  | "Kelola Akun"
+  | "Pengaturan";
 export type ModalType =
   "stock" | "menu" | "waste" | "recipe" | "edit-menu" | null;
 export type Food = {

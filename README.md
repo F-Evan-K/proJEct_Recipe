@@ -82,6 +82,8 @@ Kalau Vite memilih port lain, buka alamat **Local** yang ditampilkan terminal. T
 
 Model membandingkan Random Forest dan rata-rata hari sejenis. Setiap menu perlu minimal 42 catatan hari buka tanpa stockout dalam 84 hari terakhir. Hari tanpa catatan dibiarkan kosong. MAE dan WAPE di halaman berasal dari tujuh observasi uji dan belum cukup untuk menyimpulkan akurasi bisnis. Beberapa grafik dashboard masih memakai ilustrasi.
 
+Butuh data untuk mencoba? `datasets/synthetic/` berisi contoh CSV **sintetis** siap impor beserta label permintaan sebenarnya, dan generator untuk membuat data baru. Lihat `datasets/synthetic/README.md`. Data itu dikarang, jadi jangan dilaporkan sebagai hasil nyata.
+
 ## Uji forecast dari riwayat
 
 Untuk instalasi yang sudah ada, jalankan `npm run db:generate` dan `npm run db:migrate`, lalu mulai ulang backend serta layanan Python. Pada **AI Forecasting → Uji forecast dari riwayat**, pilih 1–5 menu dan periode 7–42 hari yang berakhir paling lambat kemarin (WIB).

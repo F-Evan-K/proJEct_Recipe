@@ -1,6 +1,5 @@
 import { useAuth } from "../auth/AuthContext";
-import { DeleteAccountDialog } from "./DeleteAccountDialog";
-import { Users, LogOut } from "lucide-react";
+import { Users, LogOut, Settings } from "lucide-react";
 import {
   LayoutDashboard,
   Package,
@@ -23,10 +22,11 @@ const icons = [
   ClipboardList,
   Leaf,
   Users,
+  Settings,
 ];
 export function Sidebar() {
   const { user, isAdmin, logout, busy, error } = useAuth();
-  const { page, mobile, go, notify } = useWorkspace();
+  const { page, mobile, go, notify, settings } = useWorkspace();
   return (
     <aside className={mobile ? "sidebar open" : "sidebar"}>
       <a className="brand" onClick={() => go("Dashboard")}>
@@ -40,12 +40,21 @@ export function Sidebar() {
       <button
         className="workspace"
         onClick={() =>
-          notify("Workspace demo menggunakan satu outlet: Dapur Nusantara.")
+          notify(
+            "KitchenFlow memakai satu outlet: " +
+              settings.outletName +
+              ". Ubah namanya di Pengaturan.",
+          )
         }
       >
-        <span className="outlet">D</span>
+        <span className="outlet">
+          {settings.outletName.trim().charAt(0).toUpperCase() || "D"}
+        </span>
         <span>
-          Dapur Nusantara<small>Jakarta Selatan · Outlet 01</small>
+          {settings.outletName}
+          <small>
+            {settings.location} · {settings.outletCode}
+          </small>
         </span>
         <ChevronDown size={15} />
       </button>
@@ -53,8 +62,8 @@ export function Sidebar() {
       <nav>
         {pages
           .filter((p) => p !== "Kelola Akun" || isAdmin)
-          .map((p, i) => {
-            const Icon = icons[i];
+          .map((p) => {
+            const Icon = icons[pages.indexOf(p)];
             return (
               <button
                 key={p}
@@ -108,7 +117,6 @@ export function Sidebar() {
           >
             <LogOut size={16} />
           </button>
-          <DeleteAccountDialog />
         </div>
       </div>
     </aside>

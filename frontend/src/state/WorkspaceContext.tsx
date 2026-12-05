@@ -9,7 +9,13 @@ import {
 } from "react";
 import type { Page, ModalType, Food, StockItem, WasteRecord } from "../types";
 import { initialFoods, initialStock, initialWastes } from "../data/demo";
-import { apiBase, apiMode, kitchenApi } from "../services/api";
+import {
+  apiBase,
+  apiMode,
+  defaultOutletSettings,
+  kitchenApi,
+  type OutletSettings,
+} from "../services/api";
 import { applyMenuEdit, type MenuEdit } from "../utils/recipe-editor";
 import { aggregateRequirements, findIngredient } from "../utils/workspace";
 import { menuPhotoUrl } from "../utils/image";
@@ -43,6 +49,9 @@ function useWorkspaceState() {
   const [forecasted, setForecasted] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [apiReady, setApiReady] = useState(!apiMode);
+  const [settings, setSettings] = useState<OutletSettings>(defaultOutletSettings);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [apiError, setApiError] = useState("");
   const [pending, setPending] = useState(false);
   const mutationLock = useRef(false);
@@ -111,6 +120,12 @@ function useWorkspaceState() {
           unit: r.ingredient.unit,
           reason: r.reason,
         })),
+      );
+      // Settings are optional for the workspace: fall back to the defaults.
+      setSettings(
+        await apiRequest<OutletSettings>("/settings").catch(
+          () => settingsRef.current,
+        ),
       );
       setApiReady(true);
     } catch (error) {
@@ -294,7 +309,9 @@ function useWorkspaceState() {
           ),
         );
         setApproved(plan.status === "APPROVED");
-      }
+      } else if (!plan && foods.every((f) => f.portions === 0))
+        // Fresh plan for this date: start from the outlet's default buffer.
+        setBufferPercent(settingsRef.current.defaultBufferPercent);
     } catch {
       setSavedPlan(null);
     }
@@ -480,6 +497,8 @@ function useWorkspaceState() {
     savedPlan,
     loadSavedPlan,
     savePlanDraft,
+    settings,
+    setSettings,
   };
 }
 type WorkspaceState = ReturnType<typeof useWorkspaceState>;

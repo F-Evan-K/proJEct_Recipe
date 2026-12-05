@@ -18,13 +18,12 @@ export function DeleteAccountDialog() {
   return (
     <>
       <button
-        className="icon-btn"
-        aria-label="Hapus akun saya"
-        title="Hapus akun saya"
+        className="button danger"
         disabled={busy}
         onClick={() => setOpen(true)}
       >
-        <UserX size={16} />
+        <UserX size={15} />
+        Hapus akun saya
       </button>
       {open &&
         createPortal(

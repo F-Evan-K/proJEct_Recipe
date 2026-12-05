@@ -1,6 +1,7 @@
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AuthPage } from "./pages/AuthPage";
 import { AccountsPage } from "./pages/AccountsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import type { ComponentType } from "react";
 import type { Page } from "./types";
 import { WorkspaceProvider, useWorkspace } from "./state/WorkspaceContext";
@@ -24,6 +25,7 @@ const pageComponents: Record<Page, ComponentType> = {
   "Kitchen Planner": KitchenPlannerPage,
   "Waste Analytics": WasteAnalyticsPage,
   "Kelola Akun": AccountsPage,
+  Pengaturan: SettingsPage,
 };
 function Workspace() {
   const { page, apiMode, apiReady, apiError, refreshWorkspace } =

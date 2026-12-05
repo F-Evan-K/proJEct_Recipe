@@ -85,6 +85,20 @@ export type ApiWaste = {
   reason: string;
   ingredient: ApiIngredient;
 };
+export type OutletSettings = {
+  outletName: string;
+  location: string;
+  outletCode: string;
+  defaultBufferPercent: number;
+  updatedAt?: string | null;
+};
+/** Shown in demo mode and until the API answers. */
+export const defaultOutletSettings: OutletSettings = {
+  outletName: "Dapur Nusantara",
+  location: "Jakarta Selatan",
+  outletCode: "Outlet 01",
+  defaultBufferPercent: 0,
+};
 export const kitchenApi = {
   menus: () => apiRequest<ApiMenu[]>("/menus"),
   inventory: () => apiRequest<ApiIngredient[]>("/inventory"),

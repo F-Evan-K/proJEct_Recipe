@@ -159,6 +159,38 @@ export class AuthService {
       return null;
     return publicUser(session.user);
   }
+  async updateProfile(req: Request, name: string) {
+    const current = await this.user(req);
+    if (!current) throw new UnauthorizedException("Silakan masuk terlebih dahulu.");
+    const user = await this.db.user.update({
+      where: { id: current.id },
+      data: { name: name.trim() },
+    });
+    return { user: publicUser(user) };
+  }
+  /** Changes the password after re-checking the current one. Other sessions
+   *  are signed out; the session making the change stays signed in. */
+  async changePassword(req: Request, currentPassword: string, newPassword: string) {
+    const current = await this.user(req);
+    if (!current) throw new UnauthorizedException("Silakan masuk terlebih dahulu.");
+    this.limit("password:" + current.id, 10, true);
+    const user = await this.db.user.findUnique({ where: { id: current.id } });
+    if (!user) throw new NotFoundException("Account not found");
+    if (!(await verifyPassword(currentPassword, user.passwordHash)))
+      throw new UnauthorizedException("Password lama tidak sesuai.");
+    this.attempts.delete("password:" + user.id);
+    const keep = hashToken(this.token(req) ?? "");
+    await this.db.$transaction([
+      this.db.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await hashPassword(newPassword) },
+      }),
+      this.db.session.deleteMany({
+        where: { userId: user.id, tokenHash: { not: keep } },
+      }),
+    ]);
+    return { message: "Password diperbarui. Sesi di perangkat lain sudah dikeluarkan." };
+  }
   /** Permanently deletes the signed-in account after re-checking its password.
    *  Sessions go with it (cascade); kitchen data never references users by FK. */
   async deleteOwnAccount(req: Request, res: Response, password: string) {

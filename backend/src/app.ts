@@ -9,6 +9,7 @@ import { PrismaService } from "./prisma.service";
 import { ApiErrors } from "./errors.filter";
 import { CatalogController } from "./catalog/catalog.controller";
 import { MenuPhotoController } from "./catalog/menu-photo.controller";
+import { SettingsController } from "./settings/settings.controller";
 import { InventoryController } from "./inventory/inventory.controller";
 import { PlannerController } from "./planner/planner.controller";
 import { RecordsController } from "./records/records.controller";
@@ -23,6 +24,7 @@ import { BacktestService } from "./forecast/backtest.service";
     AuthController,
     CatalogController,
     MenuPhotoController,
+    SettingsController,
     InventoryController,
     PlannerController,
     RecordsController,

@@ -3,13 +3,15 @@ import { ChevronDown, Plus, CalendarDays, Download, Menu } from "lucide-react";
 import { useWorkspace } from "../state/WorkspaceContext";
 export function PageHeading() {
   const { isAdmin } = useAuth();
-  const { page, period, setPeriod, download, setModal } =
+  const { page, period, setPeriod, download, setModal, settings } =
     useWorkspace();
   return (
     <div className="page-heading">
       <div>
         <div className="eyebrow">
-          {page === "Dashboard" ? "YOUR KITCHEN, IN SYNC" : "DAPUR NUSANTARA"}
+          {page === "Dashboard"
+            ? "YOUR KITCHEN, IN SYNC"
+            : settings.outletName.toUpperCase()}
         </div>
         <h1>
           {page === "Dashboard" ? "A good day starts with a good plan." : page}
@@ -27,6 +29,8 @@ export function PageHeading() {
                     ? "Resep yang terukur untuk setiap porsi yang istimewa."
                     : page === "Kelola Akun"
                       ? "Kelola akses tim dapurmu dengan jelas dan aman."
+                      : page === "Pengaturan"
+                        ? "Atur profil, keamanan akun, dan identitas dapurmu."
                       : "Kenali yang tersisa, perbaiki yang bisa."}
         </p>
       </div>

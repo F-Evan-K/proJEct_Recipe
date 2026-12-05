@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Req,
   Res,
   NotFoundException,
@@ -17,7 +18,9 @@ import type { Request, Response } from "express";
 import { AuthService, publicUser } from "./auth.service";
 import { Public, AdminOnly } from "./auth.guard";
 import {
+  ChangePasswordDto,
   DeleteAccountDto,
+  UpdateProfileDto,
   LoginDto,
   RegisterDto,
   UserAccessDto,
@@ -51,6 +54,15 @@ export class AuthController {
   }
   @Get("me") me(@Req() req: Request & { user?: unknown }) {
     return { user: req.user };
+  }
+  @Patch("me") updateMe(@Body() dto: UpdateProfileDto, @Req() req: Request) {
+    return this.auth.updateProfile(req, dto.name);
+  }
+  @Put("me/password") changePassword(
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+  ) {
+    return this.auth.changePassword(req, dto.currentPassword, dto.newPassword);
   }
   @Delete("me") deleteMe(
     @Body() dto: DeleteAccountDto,

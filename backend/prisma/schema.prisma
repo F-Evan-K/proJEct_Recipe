@@ -197,3 +197,13 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+/// Single-row outlet settings (id is always 1). Missing row = defaults below.
+model OutletSetting {
+  id                   Int      @id @default(1)
+  outletName           String   @default("Dapur Nusantara") @db.VarChar(100)
+  location             String   @default("Jakarta Selatan") @db.VarChar(100)
+  outletCode           String   @default("Outlet 01") @db.VarChar(40)
+  defaultBufferPercent Decimal  @default(0) @db.Decimal(5, 2)
+  updatedAt            DateTime @updatedAt
+}
