@@ -85,19 +85,29 @@ export class AuthService {
       throw error;
     }
   }
+  private release(key: string) {
+    const item = this.attempts.get(key);
+    if (item && item.count > 0) item.count--;
+  }
   async login(dto: LoginDto, ip: string, response: Response, request: Request) {
-    this.limit("login-ip:" + ip, 60);
-    this.limit("login-email:" + dto.email, 10);
+    // Count the attempt before the slow password check so parallel requests
+    // cannot all slip past the limit; a successful login gives it back.
+    this.limit("login-ip:" + ip, 60, true);
+    try {
+      this.limit("login-email:" + dto.email, 10, true);
+    } catch (error) {
+      this.release("login-ip:" + ip);
+      throw error;
+    }
     const user = await this.db.user.findUnique({ where: { email: dto.email } });
     const valid = await verifyPassword(
       dto.password,
       user?.passwordHash ?? (await this.dummyHash),
     );
-    if (!user || !valid) {
-      this.limit("login-ip:" + ip, 60, true);
-      this.limit("login-email:" + dto.email, 10, true);
+    if (!user || !valid)
       throw new UnauthorizedException("Email atau password tidak sesuai.");
-    }
+    this.release("login-ip:" + ip);
+    this.attempts.delete("login-email:" + dto.email);
     if (!user.active)
       throw new ForbiddenException(
         "Akun belum aktif. Hubungi pemilik untuk persetujuan.",
