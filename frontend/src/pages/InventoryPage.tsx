@@ -4,7 +4,8 @@ import { useWorkspace } from "../state/WorkspaceContext";
 import { Metric } from "../components/Metric";
 export function InventoryPage() {
   const { isAdmin } = useAuth();
-  const { stock, search, setSearch, setModal } = useWorkspace();
+  const { stock, search, setSearch, setModal, apiMode } = useWorkspace();
+  const categories = [...new Set(stock.map((s) => s.category))];
   return (
     <>
       <div className="metrics three">
@@ -12,7 +13,7 @@ export function InventoryPage() {
           title="Bahan tersimpan"
           value={String(stock.length)}
           unit="bahan"
-          note="Master bahan demo"
+          note={apiMode ? "Master bahan · MySQL lokal" : "Master bahan demo"}
           icon={<Package size={18} />}
         />
         <Metric
@@ -25,9 +26,9 @@ export function InventoryPage() {
         />
         <Metric
           title="Kategori bahan"
-          value="3"
+          value={apiMode ? String(categories.length) : "3"}
           unit="kategori"
-          note="Protein, sayuran, dry goods"
+          note={apiMode ? categories.join(", ") || "Belum ada bahan" : "Protein, sayuran, dry goods"}
           icon={<ClipboardList size={18} />}
         />
       </div>
@@ -35,7 +36,7 @@ export function InventoryPage() {
         <div className="card-header">
           <div>
             <h3>Semua bahan</h3>
-            <p>Saldo stok ilustratif untuk perencanaan.</p>
+            <p>{apiMode ? "Saldo stok terkini dari database." : "Saldo stok ilustratif untuk perencanaan."}</p>
           </div>
           <label className="search">
             <Search size={16} />

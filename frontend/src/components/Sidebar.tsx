@@ -1,4 +1,6 @@
+import { useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { HelpDialog } from "./HelpDialog";
 import { Users, LogOut, Settings } from "lucide-react";
 import {
   LayoutDashboard,
@@ -27,6 +29,8 @@ const icons = [
 export function Sidebar() {
   const { user, isAdmin, logout, busy, error } = useAuth();
   const { page, mobile, go, notify, settings } = useWorkspace();
+  const [help, setHelp] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
   return (
     <aside className={mobile ? "sidebar open" : "sidebar"}>
       <a className="brand" onClick={() => go("Dashboard")}>
@@ -50,7 +54,7 @@ export function Sidebar() {
         <span className="outlet">
           {settings.outletName.trim().charAt(0).toUpperCase() || "D"}
         </span>
-        <span>
+        <span className="workspace-name" title={settings.outletName + " · " + settings.location}>
           {settings.outletName}
           <small>
             {settings.location} · {settings.outletCode}
@@ -90,11 +94,9 @@ export function Sidebar() {
         </div>
         <button
           className="help"
-          onClick={() =>
-            notify(
-              "Mode demo: jelajahi halaman dan coba buat rencana produksi.",
-            )
-          }
+          ref={helpButton}
+          aria-haspopup="dialog"
+          onClick={() => setHelp(true)}
         >
           <CircleHelp size={18} /> Pusat bantuan <ArrowUpRight size={14} />
         </button>
@@ -105,7 +107,7 @@ export function Sidebar() {
         )}
         <div className="profile">
           <div className="avatar">{user?.name.slice(0, 2).toUpperCase()}</div>
-          <div>
+          <div className="profile-name" title={user?.name}>
             {user?.name}
             <small>{isAdmin ? "Pemilik / Admin" : "Staf"}</small>
           </div>
@@ -119,6 +121,12 @@ export function Sidebar() {
           </button>
         </div>
       </div>
+      {help && <HelpDialog
+          onClose={() => {
+            setHelp(false);
+            helpButton.current?.focus();
+          }}
+        />}
     </aside>
   );
 }

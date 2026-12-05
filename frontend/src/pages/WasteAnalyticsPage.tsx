@@ -1,6 +1,7 @@
 import { ChartNoAxesCombined, ClipboardList, Leaf } from "lucide-react";
 import { useWorkspace } from "../state/WorkspaceContext";
 import { Metric } from "../components/Metric";
+import { longDate } from "../utils/dashboard";
 export function WasteAnalyticsPage() {
   const { wastes, apiMode } = useWorkspace();
   return (
@@ -10,8 +11,9 @@ export function WasteAnalyticsPage() {
         <div>
           <b>Setiap catatan adalah langkah perbaikan.</b>
           <p>
-            Data ilustratif. Belum ada bukti pengurangan waste dari penggunaan
-            KitchenFlow.
+            {apiMode
+              ? "Catatan waste tersimpan di MySQL lokal. Dampak penghematan belum diukur, jadi belum ada klaim pengurangan waste."
+              : "Data ilustratif. Belum ada bukti pengurangan waste dari penggunaan KitchenFlow."}
           </p>
         </div>
       </div>
@@ -23,7 +25,7 @@ export function WasteAnalyticsPage() {
             .reduce((a, b) => a + b.qty, 0)
             .toFixed(1)}
           unit="kg"
-          note="Total dari catatan demo"
+          note={apiMode ? "Total catatan dalam kg · satuan lain tidak dijumlah" : "Total dari catatan demo"}
           icon={<Leaf size={18} />}
         />
         <Metric
@@ -51,7 +53,7 @@ export function WasteAnalyticsPage() {
             <h3>Kenali yang tersisa</h3>
             <p>Catatan bahan terbuang dan alasannya.</p>
           </div>
-          <span className="badge">Data demo</span>
+          <span className="badge">{apiMode ? "MySQL lokal" : "Data demo"}</span>
         </div>
         <div className="table-wrap">
           <table>
@@ -60,7 +62,7 @@ export function WasteAnalyticsPage() {
                 <th>Bahan</th>
                 <th>Jumlah</th>
                 <th>Alasan</th>
-                <th>Periode</th>
+                <th>{apiMode ? "Tanggal" : "Periode"}</th>
               </tr>
             </thead>
             <tbody>
@@ -73,9 +75,16 @@ export function WasteAnalyticsPage() {
                     {w.qty} {w.unit ?? "kg"}
                   </td>
                   <td>{w.reason}</td>
-                  <td>{apiMode ? "Semua periode" : "Minggu ini"}</td>
+                  <td>{apiMode ? (w.date ? longDate(w.date) : "—") : "Minggu ini"}</td>
                 </tr>
               ))}
+              {wastes.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="empty">
+                    Belum ada catatan waste. Pakai tombol "Catat waste" di atas.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -37,6 +37,8 @@ export type StockItem = {
   min: number;
 };
 export type WasteRecord = {
+  /** Recorded date (YYYY-MM-DD, Jakarta). API mode only. */
+  date?: string;
   unit?: string;
   name: string;
   qty: number;

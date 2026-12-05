@@ -81,6 +81,7 @@ export type ApiMenu = {
   }[];
 };
 export type ApiWaste = {
+  createdAt?: string;
   quantity: string;
   reason: string;
   ingredient: ApiIngredient;

@@ -119,6 +119,9 @@ function useWorkspaceState() {
           qty: Number(r.quantity),
           unit: r.ingredient.unit,
           reason: r.reason,
+          date: r.createdAt
+            ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(r.createdAt))
+            : undefined,
         })),
       );
       // Settings are optional for the workspace: fall back to the defaults.
