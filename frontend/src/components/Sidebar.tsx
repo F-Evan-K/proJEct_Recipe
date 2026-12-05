@@ -1,4 +1,5 @@
 import { useAuth } from "../auth/AuthContext";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { Users, LogOut } from "lucide-react";
 import {
   LayoutDashboard,
@@ -107,6 +108,7 @@ export function Sidebar() {
           >
             <LogOut size={16} />
           </button>
+          <DeleteAccountDialog />
         </div>
       </div>
     </aside>

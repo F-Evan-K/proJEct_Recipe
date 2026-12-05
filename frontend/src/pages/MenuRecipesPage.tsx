@@ -2,6 +2,7 @@ import { useAuth } from "../auth/AuthContext";
 import { UtensilsCrossed, ArrowUpRight, Search, Pencil } from "lucide-react";
 import { useWorkspace } from "../state/WorkspaceContext";
 import { money } from "../utils/format";
+import { MenuThumb } from "../components/MenuThumb";
 export function MenuRecipesPage() {
   const { isAdmin } = useAuth();
   const { foods, search, setSearch, setSelected, setModal, apiMode } =
@@ -31,7 +32,7 @@ export function MenuRecipesPage() {
           .map((f) => (
             <section className="card recipe-card" key={f.id}>
               <div className={"recipe-art food-" + f.id}>
-                {f.emoji}
+                <MenuThumb food={f} />
                 <span className="badge">
                   {apiMode ? "Aktif · Tersimpan" : "Aktif · Demo"}
                 </span>

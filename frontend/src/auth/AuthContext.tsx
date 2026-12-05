@@ -91,6 +91,20 @@ function useAuthState() {
       setBusy(false);
     }
   }
+  /** Permanently deletes the signed-in account; on success the app returns to the login page. */
+  async function deleteAccount(password: string) {
+    setBusy(true);
+    try {
+      await apiRequest("/auth/me", {
+        method: "DELETE",
+        body: JSON.stringify({ password }),
+      });
+      setUser(null);
+      setError("");
+    } finally {
+      setBusy(false);
+    }
+  }
   return {
     user,
     loading,
@@ -100,6 +114,7 @@ function useAuthState() {
     login,
     register,
     logout,
+    deleteAccount,
     checkSession,
     isAdmin: user?.role === "ADMIN",
   };

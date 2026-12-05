@@ -12,6 +12,8 @@ export class ApiError extends Error {
 const base =
   (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env
     .VITE_API_URL ?? "/api/v1";
+/** Base URL for things the browser fetches directly, such as menu photos. */
+export const apiBase = base;
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -21,7 +23,10 @@ export async function apiRequest<T>(
     credentials: "include",
     signal: options.signal ?? AbortSignal.timeout(15000),
     headers: {
-      "Content-Type": "application/json",
+      // FormData (photo upload) needs the browser to set its own multipart boundary.
+      ...(options.body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       "X-KitchenFlow-Request": "1",
       ...options.headers,
     },
@@ -68,6 +73,7 @@ export type ApiMenu = {
   price: string;
   emoji: string;
   active: boolean;
+  photo?: { updatedAt: string } | null;
   recipe: {
     ingredientId: number;
     quantity: string;

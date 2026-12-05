@@ -29,3 +29,10 @@ export class RegisterDto extends LoginDto {
 export class UserAccessDto {
   @IsBoolean() @ApiProperty() active: boolean;
 }
+export class DeleteAccountDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  @ApiProperty({ format: "password" })
+  password: string;
+}

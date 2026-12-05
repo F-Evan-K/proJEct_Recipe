@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Plus, Trash2, Check, Archive } from "lucide-react";
 import { useWorkspace } from "../state/WorkspaceContext";
+import { MenuPhotoField } from "./MenuPhotoField";
 import {
   recipeDraft,
   stockId,
@@ -204,6 +205,7 @@ export function MenuEditorModal() {
                   />
                 </label>
               </div>
+              {apiMode && <MenuPhotoField food={selected} />}
               <div className="editor-section">
                 <div>
                   <h3>Bahan untuk 1 porsi</h3>

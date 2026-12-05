@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  NotFoundException,
   ForbiddenException,
   HttpException,
   Injectable,
@@ -30,6 +31,13 @@ export const publicUser = (u: User) => ({
   role: u.role,
   active: u.active,
 });
+/** An owner may only leave if another active admin can still run the kitchen. */
+export function assertNotLastAdmin(otherActiveAdmins: number) {
+  if (otherActiveAdmins < 1)
+    throw new ConflictException(
+      "Tambahkan admin lain sebelum menghapus akun ini.",
+    );
+}
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 @Injectable()
@@ -150,6 +158,32 @@ export class AuthService {
     if (!session || session.expiresAt <= new Date() || !session.user.active)
       return null;
     return publicUser(session.user);
+  }
+  /** Permanently deletes the signed-in account after re-checking its password.
+   *  Sessions go with it (cascade); kitchen data never references users by FK. */
+  async deleteOwnAccount(req: Request, res: Response, password: string) {
+    const current = await this.user(req);
+    if (!current) throw new UnauthorizedException("Silakan masuk terlebih dahulu.");
+    this.limit("delete:" + current.id, 10, true);
+    const user = await this.db.user.findUnique({ where: { id: current.id } });
+    if (!user) throw new NotFoundException("Account not found");
+    if (!(await verifyPassword(password, user.passwordHash)))
+      throw new UnauthorizedException("Password tidak sesuai.");
+    this.attempts.delete("delete:" + user.id);
+    await this.db.$transaction(
+      async (tx) => {
+        if (user.role === "ADMIN")
+          assertNotLastAdmin(
+            await tx.user.count({
+              where: { role: "ADMIN", active: true, id: { not: user.id } },
+            }),
+          );
+        await tx.user.delete({ where: { id: user.id } });
+      },
+      { isolationLevel: "Serializable" },
+    );
+    res.clearCookie(cookieName(), cookieOptions());
+    return { message: "Akun dihapus." };
   }
   async logout(req: Request, res: Response) {
     const token = this.token(req);

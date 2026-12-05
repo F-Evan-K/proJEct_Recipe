@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import { Plus, Check, Menu, CircleHelp, Minus, Save } from "lucide-react";
 import { useWorkspace } from "../state/WorkspaceContext";
 import { clampBuffer, planLine, planStatusText } from "../utils/plan";
+import { MenuThumb } from "../components/MenuThumb";
 export function KitchenPlannerPage() {
   const { isAdmin } = useAuth();
   const {
@@ -80,7 +81,7 @@ export function KitchenPlannerPage() {
                   <tr key={f.id}>
                     <td>
                       <div className="menu-cell">
-                        <span>{f.emoji}</span>
+                        <span><MenuThumb food={f} /></span>
                         <b>{f.name}</b>
                       </div>
                     </td>

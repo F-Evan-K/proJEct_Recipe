@@ -1,4 +1,5 @@
 import type { Food } from "../types";
+import { MenuThumb } from "./MenuThumb";
 export function FoodTable({ foods }: { foods: Food[] }) {
   return (
     <div className="table-wrap">
@@ -16,7 +17,7 @@ export function FoodTable({ foods }: { foods: Food[] }) {
             <tr key={f.id}>
               <td>
                 <div className="menu-cell">
-                  <span>{f.emoji}</span>
+                  <span><MenuThumb food={f} /></span>
                   <b>{f.name}</b>
                 </div>
               </td>

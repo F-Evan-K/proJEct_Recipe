@@ -11,6 +11,7 @@ import {
 import { useWorkspace } from "../state/WorkspaceContext";
 import { Metric } from "../components/Metric";
 import { Chart } from "../components/Chart";
+import { MenuThumb } from "../components/MenuThumb";
 export function DashboardPage() {
   const { foods, period, stock, wastes, go, setSelected, setModal } =
     useWorkspace();
@@ -176,7 +177,7 @@ export function DashboardPage() {
                 setModal("recipe");
               }}
             >
-              <span className={"food-photo food-" + f.id}>{f.emoji}</span>
+              <span className={"food-photo food-" + f.id}><MenuThumb food={f} /></span>
               <div>
                 <b>{f.name}</b>
                 <small>{f.category}</small>

@@ -14,6 +14,8 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { PrismaService } from "../prisma.service";
 import { IngredientDto, MenuDto, RecipeDto, MenuDetailsDto } from "../dto";
+// Only the photo timestamp is listed; the image bytes are served by MenuPhotoController.
+const photoInfo = { select: { updatedAt: true } } as const;
 @ApiTags("catalog")
 @Controller()
 export class CatalogController {
@@ -50,14 +52,14 @@ export class CatalogController {
   }
   @Get("menus") menus() {
     return this.db.menuItem.findMany({
-      include: { recipe: { include: { ingredient: true } } },
+      include: { recipe: { include: { ingredient: true } }, photo: photoInfo },
       orderBy: { id: "asc" },
     });
   }
   @Get("menus/:id") async menu(@Param("id", ParseIntPipe) id: number) {
     const menu = await this.db.menuItem.findUnique({
       where: { id },
-      include: { recipe: { include: { ingredient: true } } },
+      include: { recipe: { include: { ingredient: true } }, photo: photoInfo },
     });
     if (!menu) throw new NotFoundException("Menu not found");
     return menu;
@@ -109,7 +111,7 @@ export class CatalogController {
         });
       return tx.menuItem.findUnique({
         where: { id },
-        include: { recipe: { include: { ingredient: true } } },
+        include: { recipe: { include: { ingredient: true } }, photo: photoInfo },
       });
     });
   }
@@ -139,7 +141,7 @@ export class CatalogController {
         });
       return tx.menuItem.findUnique({
         where: { id },
-        include: { recipe: { include: { ingredient: true } } },
+        include: { recipe: { include: { ingredient: true } }, photo: photoInfo },
       });
     });
   }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -15,7 +16,12 @@ import { ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { AuthService, publicUser } from "./auth.service";
 import { Public, AdminOnly } from "./auth.guard";
-import { LoginDto, RegisterDto, UserAccessDto } from "./auth.dto";
+import {
+  DeleteAccountDto,
+  LoginDto,
+  RegisterDto,
+  UserAccessDto,
+} from "./auth.dto";
 import { PrismaService } from "../prisma.service";
 @ApiTags("accounts")
 @Controller("auth")
@@ -46,6 +52,13 @@ export class AuthController {
   @Get("me") me(@Req() req: Request & { user?: unknown }) {
     return { user: req.user };
   }
+  @Delete("me") deleteMe(
+    @Body() dto: DeleteAccountDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.deleteOwnAccount(req, res, dto.password);
+  }
   @AdminOnly() @Get("users") users() {
     return this.db.user.findMany({
       select: { id: true, name: true, email: true, role: true, active: true },
@@ -67,6 +80,18 @@ export class AuthController {
       });
       if (!dto.active) await tx.session.deleteMany({ where: { userId: id } });
       return publicUser(updated);
+    });
+  }
+  @AdminOnly() @Delete("users/:id") remove(
+    @Param("id", ParseIntPipe) id: number,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException("Account not found");
+      if (user.role !== "STAFF")
+        throw new ForbiddenException("Akun admin dikelola developer.");
+      await tx.user.delete({ where: { id } });
+      return { deleted: true, id };
     });
   }
 }

@@ -31,8 +31,19 @@ model MenuItem {
   recipe    RecipeLine[]
   sales     DailySale[]
   forecasts ForecastRunItem[]
+  photo     MenuPhoto?
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
+}
+
+/// Optional menu photo, kept in its own table so menu lists never load the image bytes.
+model MenuPhoto {
+  menuId    Int      @id
+  mimeType  String   @db.VarChar(20)
+  size      Int
+  data      Bytes    @db.MediumBlob
+  updatedAt DateTime @updatedAt
+  menu      MenuItem @relation(fields: [menuId], references: [id], onDelete: Cascade)
 }
 
 model RecipeLine {

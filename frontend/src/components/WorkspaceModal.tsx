@@ -3,6 +3,7 @@ import { ArrowRight, X, Check, Menu } from "lucide-react";
 import { useState } from "react";
 import { useWorkspace } from "../state/WorkspaceContext";
 import { findIngredient } from "../utils/workspace";
+import { MenuThumb } from "./MenuThumb";
 export function WorkspaceModal() {
   const {
     modal,
@@ -43,7 +44,7 @@ export function WorkspaceModal() {
           </button>
           {modal === "recipe" ? (
             <>
-              <span className="recipe-emoji">{selected.emoji}</span>
+              <span className="recipe-emoji"><MenuThumb food={selected} /></span>
               <span className="eyebrow">RESEP CONTOH · PER PORSI</span>
               <h2>{selected.name}</h2>
               <p>Preview bahan untuk kalkulasi planner.</p>

@@ -18,6 +18,8 @@ export type Food = {
   chicken: number;
   rice: number;
   emoji: string;
+  /** Set when the menu has an uploaded photo; the emoji stays as fallback. */
+  photoUrl?: string;
   recipe?: {
     ingredientId: number;
     name: string;

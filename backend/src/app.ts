@@ -8,6 +8,7 @@ import type { INestApplication } from "@nestjs/common";
 import { PrismaService } from "./prisma.service";
 import { ApiErrors } from "./errors.filter";
 import { CatalogController } from "./catalog/catalog.controller";
+import { MenuPhotoController } from "./catalog/menu-photo.controller";
 import { InventoryController } from "./inventory/inventory.controller";
 import { PlannerController } from "./planner/planner.controller";
 import { RecordsController } from "./records/records.controller";
@@ -21,6 +22,7 @@ import { BacktestService } from "./forecast/backtest.service";
     HealthController,
     AuthController,
     CatalogController,
+    MenuPhotoController,
     InventoryController,
     PlannerController,
     RecordsController,

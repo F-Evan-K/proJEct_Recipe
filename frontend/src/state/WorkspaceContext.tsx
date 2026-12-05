@@ -9,9 +9,10 @@ import {
 } from "react";
 import type { Page, ModalType, Food, StockItem, WasteRecord } from "../types";
 import { initialFoods, initialStock, initialWastes } from "../data/demo";
-import { apiMode, kitchenApi } from "../services/api";
+import { apiBase, apiMode, kitchenApi } from "../services/api";
 import { applyMenuEdit, type MenuEdit } from "../utils/recipe-editor";
 import { aggregateRequirements, findIngredient } from "../utils/workspace";
+import { menuPhotoUrl } from "../utils/image";
 import { apiRequest } from "../services/api";
 import { tomorrowDate } from "../types/forecast";
 type SavedPlan = {
@@ -74,6 +75,7 @@ function useWorkspaceState() {
             category: m.category,
             price: Number(m.price),
             emoji: m.emoji,
+            photoUrl: menuPhotoUrl(apiBase, m.id, m.photo?.updatedAt),
             forecast: current.find((f) => f.id === m.id)?.forecast ?? 0,
             portions: current.find((f) => f.id === m.id)?.portions ?? 0,
             chicken: Number(

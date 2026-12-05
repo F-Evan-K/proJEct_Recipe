@@ -7,7 +7,8 @@ export function AccountsPage() {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState<number | null>(null),
-    [confirm, setConfirm] = useState<Account | null>(null);
+    [confirm, setConfirm] = useState<Account | null>(null),
+    [confirmDelete, setConfirmDelete] = useState<Account | null>(null);
   async function load() {
     setError("");
     setLoading(true);
@@ -22,6 +23,19 @@ export function AccountsPage() {
   useEffect(() => {
     if (isAdmin) void load();
   }, [isAdmin]);
+  async function remove(user: Account) {
+    setBusy(user.id);
+    setError("");
+    try {
+      await apiRequest("/auth/users/" + user.id, { method: "DELETE" });
+      setConfirmDelete(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal menghapus akun.");
+    } finally {
+      setBusy(null);
+    }
+  }
   async function access(user: Account) {
     setBusy(user.id);
     setError("");
@@ -46,7 +60,7 @@ export function AccountsPage() {
         <div>
           <b>Tim yang tepat, akses yang sesuai.</b>
           <p>
-            Setujui staf baru atau nonaktifkan aksesnya. Akun pemilik/admin
+            Setujui staf baru, nonaktifkan aksesnya, atau hapus akunnya. Akun pemilik/admin
             dikelola developer dan tidak dapat diubah di sini.
           </p>
         </div>
@@ -111,6 +125,15 @@ export function AccountsPage() {
                               : "Setujui akses"}
                         </button>
                       )}
+                      {u.role !== "ADMIN" && (
+                        <button
+                          className="text-btn archive-button account-delete"
+                          disabled={busy !== null}
+                          onClick={() => setConfirmDelete(u)}
+                        >
+                          Hapus
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -146,6 +169,39 @@ export function AccountsPage() {
                 onClick={() => void access(confirm)}
               >
                 Ya, nonaktifkan
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {confirmDelete && (
+        <div className="modal-backdrop">
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi hapus akun"
+          >
+            <h2>Hapus akun {confirmDelete.name}?</h2>
+            <p>
+              Akun {confirmDelete.email} dihapus permanen dan tidak bisa
+              dikembalikan. Kalau hanya ingin mencabut akses sementara, pilih
+              Nonaktifkan.
+            </p>
+            <div className="editor-actions">
+              <button
+                className="button white"
+                disabled={busy !== null}
+                onClick={() => setConfirmDelete(null)}
+              >
+                Batal
+              </button>
+              <button
+                className="button danger"
+                disabled={busy !== null}
+                onClick={() => void remove(confirmDelete)}
+              >
+                {busy === confirmDelete.id ? "Menghapus..." : "Ya, hapus permanen"}
               </button>
             </div>
           </section>
