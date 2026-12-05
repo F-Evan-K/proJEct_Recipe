@@ -14,6 +14,16 @@ import { applyMenuEdit, type MenuEdit } from "../utils/recipe-editor";
 import { aggregateRequirements, findIngredient } from "../utils/workspace";
 import { apiRequest } from "../services/api";
 import { tomorrowDate } from "../types/forecast";
+type SavedPlan = {
+  id: number;
+  status: string;
+  createdAt: string;
+  snapshot?: {
+    items?: { menuId: number; portions: number }[];
+    bufferPercent?: number;
+    ingredients?: { ingredientId: number; incoming?: number }[];
+  };
+};
 function useWorkspaceState() {
   const { isAdmin } = useAuth();
   const [page, setPage] = useState<Page>("Dashboard");
@@ -250,6 +260,113 @@ function useWorkspaceState() {
       setPending(false);
     }
   }
+  const [bufferPercent, setBufferPercent] = useState(0);
+  const [incoming, setIncoming] = useState<Record<number, number>>({});
+  const [planForecastRunId, setPlanForecastRunId] = useState<number>();
+  const [savedPlan, setSavedPlan] = useState<SavedPlan | null>(null);
+  async function loadSavedPlan(date: string) {
+    if (!apiMode) return;
+    try {
+      const plans = await apiRequest<SavedPlan[]>(
+        "/kitchen-plans?businessDate=" + date,
+      );
+      const plan = plans.find((p) => p.status !== "SUPERSEDED") ?? null;
+      setSavedPlan(plan);
+      // Open a saved draft (e.g. one a staff member prepared) when nothing has
+      // been planned in this session yet; never overwrite portions being edited.
+      const snapshotItems = plan?.snapshot?.items;
+      if (plan && snapshotItems && foods.every((f) => f.portions === 0)) {
+        setFoods((current) =>
+          current.map((f) => ({
+            ...f,
+            portions:
+              snapshotItems.find((i) => i.menuId === f.id)?.portions ?? 0,
+          })),
+        );
+        setBufferPercent(plan.snapshot?.bufferPercent ?? 0);
+        setIncoming(
+          Object.fromEntries(
+            (plan.snapshot?.ingredients ?? [])
+              .filter((i) => (i.incoming ?? 0) > 0)
+              .map((i) => [i.ingredientId, i.incoming as number]),
+          ),
+        );
+        setApproved(plan.status === "APPROVED");
+      }
+    } catch {
+      setSavedPlan(null);
+    }
+  }
+  /** True when the current portions, buffer and incoming stock are exactly
+   *  what the saved plan holds, so it can be approved as it is. */
+  function matchesSavedPlan(plan: SavedPlan) {
+    const snap = plan.snapshot;
+    if (!snap?.items) return false;
+    const samePortions =
+      snap.items.length === foods.length &&
+      foods.every(
+        (f) => snap.items!.find((i) => i.menuId === f.id)?.portions === f.portions,
+      );
+    const savedIncoming = Object.fromEntries(
+      (snap.ingredients ?? [])
+        .filter((i) => (i.incoming ?? 0) > 0)
+        .map((i) => [String(i.ingredientId), i.incoming]),
+    );
+    const localIncoming = Object.fromEntries(
+      Object.entries(incoming).filter(([, q]) => q > 0),
+    );
+    return (
+      samePortions &&
+      (snap.bufferPercent ?? 0) === bufferPercent &&
+      JSON.stringify(Object.entries(savedIncoming).sort()) ===
+        JSON.stringify(Object.entries(localIncoming).sort())
+    );
+  }
+  /** Saves the plan as a draft (any signed-in user). The same content reuses
+   *  the same idempotency key, so saving twice does not create two plans. */
+  async function postPlan() {
+    const items = foods.map((f) => ({ menuId: f.id, portions: f.portions }));
+    const incomingLines = Object.entries(incoming)
+      .map(([id, quantity]) => ({ ingredientId: Number(id), quantity }))
+      .filter((l) => l.ingredientId > 0 && l.quantity > 0)
+      .sort((a, b) => a.ingredientId - b.ingredientId);
+    const fingerprint = JSON.stringify([
+      "plan",
+      planDate,
+      items,
+      bufferPercent,
+      incomingLines,
+      planForecastRunId ?? null,
+    ]);
+    const plan = await kitchenApi.post<SavedPlan>("/kitchen-plans", {
+      businessDate: planDate,
+      items,
+      ...(bufferPercent > 0 && { bufferPercent }),
+      ...(incomingLines.length && { incoming: incomingLines }),
+      ...(planForecastRunId != null && { forecastRunId: planForecastRunId }),
+      idempotencyKey: requestKey(fingerprint),
+    });
+    setSavedPlan(plan);
+    return plan;
+  }
+  async function savePlanDraft() {
+    if (!apiMode || approved || mutationLock.current) return;
+    mutationLock.current = true;
+    setPending(true);
+    try {
+      await postPlan();
+      notify(
+        isAdmin
+          ? "Draft tersimpan. Setujui saat porsi sudah final."
+          : "Draft tersimpan. Pemilik/admin dapat meninjau dan menyetujuinya.",
+      );
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Gagal menyimpan draft");
+    } finally {
+      mutationLock.current = false;
+      setPending(false);
+    }
+  }
   async function approvePlan() {
     if (!isAdmin) {
       notify("Tindakan ini hanya untuk pemilik/admin.");
@@ -269,15 +386,16 @@ function useWorkspaceState() {
     if (mutationLock.current) return;
     mutationLock.current = true;
     setPending(true);
-    const items = foods.map((f) => ({ menuId: f.id, portions: f.portions }));
-    const fingerprint = JSON.stringify(["plan", planDate, items]);
     try {
-      const plan = await kitchenApi.post<{ id: number }>("/kitchen-plans", {
-        businessDate: planDate,
-        items,
-        idempotencyKey: requestKey(fingerprint),
-      });
-      await kitchenApi.post("/kitchen-plans/" + plan.id + "/approve", {});
+      const plan =
+        savedPlan?.status === "DRAFT" && matchesSavedPlan(savedPlan)
+          ? savedPlan
+          : await postPlan();
+      const approvedPlan = await kitchenApi.post<SavedPlan>(
+        "/kitchen-plans/" + plan.id + "/approve",
+        {},
+      );
+      setSavedPlan(approvedPlan);
       setApproved(true);
       notify("Rencana tersimpan di MySQL. Stok belum dikonsumsi.");
     } catch (error) {
@@ -352,6 +470,14 @@ function useWorkspaceState() {
     archiveMenu,
     approvePlan,
     requirements,
+    bufferPercent,
+    setBufferPercent,
+    incoming,
+    setIncoming,
+    setPlanForecastRunId,
+    savedPlan,
+    loadSavedPlan,
+    savePlanDraft,
   };
 }
 type WorkspaceState = ReturnType<typeof useWorkspaceState>;

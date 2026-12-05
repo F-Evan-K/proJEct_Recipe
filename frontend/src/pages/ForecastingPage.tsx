@@ -8,7 +8,7 @@ import { SalesCsvImport } from "../components/SalesCsvImport";
 import { ForecastBacktests } from "../components/ForecastBacktests";
 
 export function ForecastingPage() {
-  const { foods, setFoods, go, notify, apiMode, setApproved, setPlanDate } = useWorkspace();
+  const { foods, setFoods, go, notify, apiMode, setApproved, setPlanDate, setPlanForecastRunId } = useWorkspace();
   const [sales, setSales] = useState<Sale[]>([]);
   const [result, setResult] = useState<ForecastResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +71,7 @@ export function ForecastingPage() {
       const row = result.items.find(i => i.menuId === f.id);
       return row?.quantity != null ? { ...f, forecast: row.quantity, portions: row.quantity } : f;
     }));
-    setPlanDate(result.targetDate); setApproved(false);
+    setPlanDate(result.targetDate); setApproved(false); setPlanForecastRunId(result.runId);
     notify("Estimasi disalin ke draft. Tinjau porsi dan resep sebelum menyetujui.");
     go("Kitchen Planner");
   }

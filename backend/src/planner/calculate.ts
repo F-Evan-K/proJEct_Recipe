@@ -14,12 +14,27 @@ export type RecipeMenu = {
     };
   }[];
 };
+export type PlanOptions = {
+  /** Safety buffer on top of the gross requirement, 0–50 %. Default 0. */
+  bufferPercent?: number;
+  /** Confirmed incoming stock per ingredient (same unit as the ingredient). */
+  incoming?: { ingredientId: number; quantity: number }[];
+};
 export function calculatePlan(
   items: { menuId: number; portions: number }[],
   menus: RecipeMenu[],
+  options: PlanOptions = {},
 ) {
   if (new Set(items.map((i) => i.menuId)).size !== items.length)
     throw new BadRequestException("Duplicate menu in plan");
+  const incoming = new Map<number, Prisma.Decimal>();
+  for (const line of options.incoming ?? []) {
+    if (incoming.has(line.ingredientId))
+      throw new BadRequestException("Duplicate ingredient in incoming stock");
+    incoming.set(line.ingredientId, new Prisma.Decimal(line.quantity));
+  }
+  const bufferPercent = options.bufferPercent ?? 0;
+  const bufferFactor = new Prisma.Decimal(bufferPercent).dividedBy(100);
   const requirements = new Map<
     number,
     {
@@ -64,12 +79,26 @@ export function calculatePlan(
   return {
     totalPortions: items.reduce((sum, i) => sum + i.portions, 0),
     items: planned,
-    ingredients: [...requirements.values()].map((i) => ({
-      ...i,
-      required: i.required.toNumber(),
-      available: i.available.toNumber(),
-      shortage: Prisma.Decimal.max(0, i.required.minus(i.available)).toNumber(),
-    })),
+    bufferPercent,
+    // `required` stays the gross requirement (portions x recipe); the buffer and
+    // incoming stock are shown separately so every step can be checked.
+    ingredients: [...requirements.values()].map((i) => {
+      const buffer = i.required.times(bufferFactor);
+      const plannedQty = i.required.plus(buffer);
+      const incomingQty = incoming.get(i.ingredientId) ?? new Prisma.Decimal(0);
+      return {
+        ...i,
+        required: i.required.toNumber(),
+        buffer: buffer.toNumber(),
+        planned: plannedQty.toNumber(),
+        available: i.available.toNumber(),
+        incoming: incomingQty.toNumber(),
+        shortage: Prisma.Decimal.max(
+          0,
+          plannedQty.minus(i.available).minus(incomingQty),
+        ).toNumber(),
+      };
+    }),
     stockConsumed: false,
     notice:
       "Approval records a plan only; it does not reserve or consume stock. Availability is a snapshot.",
