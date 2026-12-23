@@ -1,0 +1,211 @@
+// Versi PostgreSQL untuk hosting (Vercel + Supabase).
+// Kalau prisma/schema.prisma berubah, ubah file ini juga.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ingredient {
+  id           Int             @id @default(autoincrement())
+  name         String          @unique @db.VarChar(100)
+  category     String          @db.VarChar(60)
+  unit         String          @db.VarChar(10)
+  quantity     Decimal         @default(0) @db.Decimal(14, 6)
+  minimum      Decimal         @default(0) @db.Decimal(14, 6)
+  recipeLines  RecipeLine[]
+  movements    StockMovement[]
+  wasteRecords WasteRecord[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model MenuItem {
+  id        Int               @id @default(autoincrement())
+  name      String            @unique @db.VarChar(100)
+  category  String            @db.VarChar(60)
+  price     Decimal           @db.Decimal(12, 2)
+  emoji     String            @default("🍽️") @db.VarChar(16)
+  active    Boolean           @default(true)
+  recipe    RecipeLine[]
+  sales     DailySale[]
+  forecasts ForecastRunItem[]
+  photo     MenuPhoto?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+/// Optional menu photo, kept in its own table so menu lists never load the image bytes.
+model MenuPhoto {
+  menuId    Int      @id
+  mimeType  String   @db.VarChar(20)
+  size      Int
+  data      Bytes   
+  updatedAt DateTime @updatedAt
+  menu      MenuItem @relation(fields: [menuId], references: [id], onDelete: Cascade)
+}
+
+model RecipeLine {
+  id           Int        @id @default(autoincrement())
+  menuId       Int
+  ingredientId Int
+  quantity     Decimal    @db.Decimal(14, 6)
+  menu         MenuItem   @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@unique([menuId, ingredientId])
+}
+
+model StockMovement {
+  id             Int        @id @default(autoincrement())
+  ingredientId   Int
+  quantity       Decimal    @db.Decimal(14, 6)
+  reason         String     @db.VarChar(255)
+  idempotencyKey String     @unique @db.VarChar(120)
+  ingredient     Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  createdAt      DateTime   @default(now())
+
+  @@index([ingredientId, createdAt])
+}
+
+model WasteRecord {
+  id             Int        @id @default(autoincrement())
+  ingredientId   Int
+  quantity       Decimal    @db.Decimal(14, 6)
+  reason         String     @db.VarChar(255)
+  idempotencyKey String     @unique @db.VarChar(120)
+  ingredient     Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  createdAt      DateTime   @default(now())
+}
+
+model DailySale {
+  id           Int      @id @default(autoincrement())
+  menuId       Int
+  businessDate DateTime @db.Date
+  quantity     Int
+  stockout     Boolean  @default(false)
+  closed       Boolean  @default(false)
+  menu         MenuItem @relation(fields: [menuId], references: [id], onDelete: Restrict)
+
+  @@unique([menuId, businessDate])
+}
+
+model KitchenPlan {
+  id             Int          @id @default(autoincrement())
+  businessDate   DateTime     @db.Date
+  status         String       @default("DRAFT") @db.VarChar(16)
+  snapshot       Json
+  idempotencyKey String       @unique @db.VarChar(120)
+  requestHash    String       @db.VarChar(64)
+  approvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  forecastRunId  Int?
+  forecastRun    ForecastRun? @relation(fields: [forecastRunId], references: [id], onDelete: SetNull)
+
+  @@index([businessDate])
+}
+
+enum BacktestStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model ForecastBacktest {
+  id          Int            @id @default(autoincrement())
+  sourceHash  String         @unique @db.Char(64)
+  protocol    String         @db.VarChar(40)
+  startDate   DateTime       @db.Date
+  endDate     DateTime       @db.Date
+  menuCount   Int
+  startedById Int
+  snapshot    Json
+  result      Json?
+  status      BacktestStatus @default(QUEUED)
+  attempts    Int            @default(0)
+  availableAt DateTime       @default(now())
+  leaseUntil  DateTime?
+  leaseToken  String?        @db.Char(36)
+  error       String?        @db.VarChar(255)
+  createdAt   DateTime       @default(now())
+  completedAt DateTime?
+
+  @@index([status, availableAt])
+  @@index([status, leaseUntil])
+}
+
+// A forecast that was actually shown to the kitchen, kept so it can later be
+// compared with the sales that happened (separate from backtests).
+model ForecastRun {
+  id           Int               @id @default(autoincrement())
+  targetDate   DateTime          @db.Date
+  modelVersion String            @db.VarChar(40)
+  dataHash     String            @db.VarChar(64)
+  status       String            @db.VarChar(20)
+  windowStart  DateTime?         @db.Date
+  windowEnd    DateTime?         @db.Date
+  createdById  Int?
+  result       Json
+  generatedAt  DateTime          @default(now())
+  items        ForecastRunItem[]
+  plans        KitchenPlan[]
+
+  @@index([targetDate, generatedAt])
+}
+
+model ForecastRunItem {
+  id           Int         @id @default(autoincrement())
+  runId        Int
+  menuId       Int
+  status       String      @db.VarChar(20)
+  method       String?     @db.VarChar(20)
+  quantity     Int?
+  observations Int         @default(0)
+  run          ForecastRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  menu         MenuItem    @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, menuId])
+  @@index([menuId])
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(254)
+  passwordHash String    @db.VarChar(255)
+  role         UserRole  @default(STAFF)
+  active       Boolean   @default(false)
+  sessions     Session[]
+  createdAt    DateTime  @default(now())
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @db.Char(64)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Single-row outlet settings (id is always 1). Missing row = defaults below.
+model OutletSetting {
+  id                   Int      @id @default(1)
+  outletName           String   @default("Dapur Nusantara") @db.VarChar(100)
+  location             String   @default("Jakarta Selatan") @db.VarChar(100)
+  outletCode           String   @default("Outlet 01") @db.VarChar(40)
+  defaultBufferPercent Decimal  @default(0) @db.Decimal(5, 2)
+  updatedAt            DateTime @updatedAt
+}

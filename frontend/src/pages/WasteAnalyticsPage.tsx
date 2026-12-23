@@ -12,7 +12,7 @@ export function WasteAnalyticsPage() {
           <b>Setiap catatan adalah langkah perbaikan.</b>
           <p>
             {apiMode
-              ? "Catatan waste tersimpan di MySQL lokal. Dampak penghematan belum diukur, jadi belum ada klaim pengurangan waste."
+              ? "Catatan waste tersimpan di database. Dampak penghematan belum diukur, jadi belum ada klaim pengurangan waste."
               : "Data ilustratif. Belum ada bukti pengurangan waste dari penggunaan KitchenFlow."}
           </p>
         </div>
@@ -34,7 +34,7 @@ export function WasteAnalyticsPage() {
           unit="catatan"
           note={
             apiMode
-              ? "Semua catatan · MySQL lokal"
+              ? "Semua catatan · Database"
               : "Minggu ini · workspace demo"
           }
           icon={<ClipboardList size={18} />}
@@ -53,7 +53,7 @@ export function WasteAnalyticsPage() {
             <h3>Kenali yang tersisa</h3>
             <p>Catatan bahan terbuang dan alasannya.</p>
           </div>
-          <span className="badge">{apiMode ? "MySQL lokal" : "Data demo"}</span>
+          <span className="badge">{apiMode ? "Database" : "Data demo"}</span>
         </div>
         <div className="table-wrap">
           <table>

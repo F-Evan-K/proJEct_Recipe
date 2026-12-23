@@ -10,6 +10,8 @@ async function bootstrap() {
     );
   const app = await NestFactory.create(AppModule);
   configureApp(app);
+  // Di Vercel, IP pengunjung datang lewat proxy; tanpa ini batas login dihitung bersama untuk semua orang.
+  if (process.env.VERCEL) app.getHttpAdapter().getInstance().set("trust proxy", true);
   const config = new DocumentBuilder()
     .setTitle("KitchenFlow API")
     .setDescription(
@@ -29,7 +31,8 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw Error("Invalid PORT");
-  await app.listen(port, "127.0.0.1");
+  // Di Vercel alamatnya diatur platform; di laptop tetap hanya bisa dibuka dari komputer ini.
+  await (process.env.VERCEL ? app.listen(port) : app.listen(port, "127.0.0.1"));
   app.get(BacktestService).start();
   console.log("KitchenFlow API: http://127.0.0.1:" + port + "/api/docs");
 }

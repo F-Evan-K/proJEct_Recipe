@@ -103,7 +103,7 @@ export function WorkspaceModal() {
               </h2>
               <p>
                 {apiMode
-                  ? "Data disimpan ke MySQL lokal. Waste akan mengurangi stok bahan."
+                  ? "Data disimpan ke database. Waste akan mengurangi stok bahan."
                   : "Perubahan hanya tersimpan selama sesi ini."}
               </p>
               <form

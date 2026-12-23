@@ -22,7 +22,7 @@ export function Header() {
       <div className="top-actions">
         <span className="demo">
           <i />
-          {apiMode ? "Local workspace" : "Demo workspace"}
+          {apiMode ? "Workspace aktif" : "Demo workspace"}
         </span>
         <button
           className="icon-btn"

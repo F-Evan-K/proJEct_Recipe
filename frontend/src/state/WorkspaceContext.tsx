@@ -182,7 +182,7 @@ function useWorkspaceState() {
       }
       await refreshWorkspace();
       requestKeys.current.delete(fingerprint);
-      notify("Data tersimpan di MySQL lokal.");
+      notify("Data tersimpan di database.");
       return true;
     } catch (error) {
       notify(error instanceof Error ? error.message : "Gagal menyimpan data");
@@ -234,7 +234,7 @@ function useWorkspaceState() {
       }
       notify(
         apiMode
-          ? "Menu dan resep tersimpan di MySQL."
+          ? "Menu dan resep tersimpan di database."
           : "Menu dan resep demo diperbarui.",
       );
       return true;
@@ -419,7 +419,7 @@ function useWorkspaceState() {
       );
       setSavedPlan(approvedPlan);
       setApproved(true);
-      notify("Rencana tersimpan di MySQL. Stok belum dikonsumsi.");
+      notify("Rencana tersimpan di database. Stok belum dikonsumsi.");
     } catch (error) {
       notify(
         error instanceof Error ? error.message : "Gagal menyetujui rencana",

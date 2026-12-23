@@ -13,7 +13,7 @@ export function InventoryPage() {
           title="Bahan tersimpan"
           value={String(stock.length)}
           unit="bahan"
-          note={apiMode ? "Master bahan · MySQL lokal" : "Master bahan demo"}
+          note={apiMode ? "Master bahan · Database" : "Master bahan demo"}
           icon={<Package size={18} />}
         />
         <Metric
