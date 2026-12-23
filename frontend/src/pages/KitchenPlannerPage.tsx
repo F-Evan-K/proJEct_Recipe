@@ -51,10 +51,10 @@ export function KitchenPlannerPage() {
         <span className={"badge " + (approved ? "green" : "amber")}>
           {approved
             ? apiMode
-              ? "Disetujui · Lokal"
+              ? "Disetujui"
               : "Disetujui · Demo"
             : apiMode
-              ? "Draft · Lokal"
+              ? "Draft"
               : "Draft · Demo"}
         </span>
       </div>

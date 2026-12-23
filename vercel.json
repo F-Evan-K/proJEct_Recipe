@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "services": {
+    "web": {
+      "root": "frontend/",
+      "framework": "vite",
+      "buildCommand": "VITE_DATA_MODE=api VITE_API_URL=/api/v1 npm run build"
+    },
+    "api": {
+      "root": "backend/",
+      "framework": "nestjs",
+      "entrypoint": "src/main.ts",
+      "buildCommand": "npm run prisma:generate:hosting",
+      "bindings": [
+        { "type": "service", "service": "ml", "format": "url", "env": "ML_SERVICE_URL" }
+      ]
+    },
+    "ml": {
+      "root": "ml-service/",
+      "framework": "fastapi",
+      "entrypoint": "main:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

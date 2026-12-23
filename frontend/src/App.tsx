@@ -41,7 +41,7 @@ function Workspace() {
           {apiMode && (
             <div className="notice">
               <div>
-                <b>MySQL lokal · {apiReady ? "terhubung" : "memuat data"}</b>
+                <b>Database · {apiReady ? "terhubung" : "memuat data"}</b>
                 <p>
                   Menu, inventory, waste dan rencana memakai API. Estimasi tersedia di AI Forecasting setelah data cukup dan layanan Python aktif. Dashboard menampilkan penjualan dan estimasi yang tersimpan.
                 </p>

@@ -1,6 +1,6 @@
 # KitchenFlow AI
 
-KitchenFlow membantu satu outlet dapur mencatat penjualan dan stok, mengelola resep per porsi, dan menyiapkan rencana produksi. Estimasi penjualan besok dibuat dari riwayat per menu dalam database lokal.
+KitchenFlow membantu satu outlet dapur mencatat penjualan dan stok, mengelola resep per porsi, dan menyiapkan rencana produksi. Estimasi penjualan besok dibuat dari riwayat per menu dalam database.
 
 | Bagian | Teknologi |
 | --- | --- |
@@ -8,10 +8,23 @@ KitchenFlow membantu satu outlet dapur mencatat penjualan dan stok, mengelola re
 | `backend/` | NestJS, Prisma, MySQL |
 | `ml-service/` | Python, FastAPI, scikit-learn |
 | `compose.yaml` | MySQL 8.4 untuk pengembangan lokal |
+| `vercel.json` | Pengaturan versi web di Vercel dengan PostgreSQL di Supabase |
+
+## Versi web
+
+KitchenFlow bisa dibuka langsung di browser tanpa instalasi: https://kitchenflow-lovat.vercel.app
+
+Versi web memakai kode yang sama dengan versi laptop. Frontend, backend, dan layanan Python berjalan di Vercel, sedangkan databasenya PostgreSQL di Supabase. Halaman data membutuhkan login. Pendaftar baru menunggu persetujuan admin.
+
+- Data versi web terpisah dari data di laptop.
+- Push ke GitHub belum memperbarui versi web secara otomatis. Pemilik proyek Vercel memasangnya dengan `npx vercel deploy --prod` dari folder utama.
+- Pengaturan rahasia (`DATABASE_URL`, `ML_SERVICE_KEY`, `FRONTEND_ORIGINS`) disimpan di Vercel, bukan di repo.
+- `backend/prisma/hosting/schema.prisma` adalah salinan skema untuk PostgreSQL. Jika `backend/prisma/schema.prisma` berubah, ubah file ini juga dan terapkan ke database online sebelum memasang versi baru.
+- Uji forecast dari riwayat berjalan di latar belakang dan belum diuji di Vercel. Pakai versi laptop untuk membuat laporan baru.
 
 ## Setup setelah clone
 
-Panduan ini memakai Windows. Siapkan Git, Node.js 22 dengan npm, Docker Desktop dengan Compose, dan Python 3.14 untuk forecasting. Jalankan Docker Desktop sebelum menjalankan perintah MySQL.
+Bagian ini untuk menjalankan KitchenFlow di laptop. Panduannya memakai Windows. Siapkan Git, Node.js 22 dengan npm, Docker Desktop dengan Compose, dan Python 3.14 untuk forecasting. Jalankan Docker Desktop sebelum menjalankan perintah MySQL.
 
 ### 1. Clone dan siapkan konfigurasi
 

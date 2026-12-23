@@ -27,7 +27,7 @@ export function DashboardPage() {
       ? "Penjualan gagal dimuat"
       : live.weekTotal === null
         ? "Belum ada penjualan tercatat · " + rangeLabel(live.dates[0], live.dates[6])
-        : rangeLabel(live.dates[0], live.dates[6]) + " · MySQL lokal";
+        : rangeLabel(live.dates[0], live.dates[6]) + " · Database";
   return (
     <>
       <section className="hero">
@@ -134,7 +134,7 @@ export function DashboardPage() {
             .toFixed(1)}
           unit="kg"
           icon={<Leaf size={18} />}
-          note={apiMode ? "Semua catatan dalam kg · MySQL lokal" : "Pencatatan ilustratif minggu ini"}
+          note={apiMode ? "Semua catatan dalam kg · Database" : "Pencatatan ilustratif minggu ini"}
         />
       </div>
       <div className="dashboard-grid">
