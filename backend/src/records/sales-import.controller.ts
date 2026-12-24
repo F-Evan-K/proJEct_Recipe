@@ -65,7 +65,7 @@ export class SalesImportController {
     return new Date(day + "T00:00:00Z");
   }
 
-  private async inspect(tx: Prisma.TransactionClient, parsed: { sales: CsvSale[]; issues: CsvIssue[] }) {
+  private async inspect(tx: Prisma.TransactionClient, parsed: { sales: CsvSale[]; issues: CsvIssue[]; skipped: number }) {
     const datesByMenu = new Map<number, Date[]>();
     for (const sale of parsed.sales) {
       const dates = datesByMenu.get(sale.menuId) ?? [];
@@ -114,6 +114,6 @@ export class SalesImportController {
     }
     issues.sort((a, b) => a.line - b.line);
     const fingerprint = issues.length ? null : createHash("sha256").update(JSON.stringify(rows)).digest("hex");
-    return { rows, issues, counts, fingerprint };
+    return { rows, issues, counts, fingerprint, skipped: parsed.skipped };
   }
 }

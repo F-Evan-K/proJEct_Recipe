@@ -24,6 +24,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .sales-import-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
 .sales-import-actions label { display: grid; gap: 6px; min-width: 0; }
 .sales-import-actions input { max-width: 100%; }
+.sales-import-body h4 { margin: 22px 0 6px; font-size: 15px; }
+.sales-import-body h4:first-child { margin-top: 0; }
+.sales-import-actions select { padding: 9px 10px; border: 1px solid #dfe5d8; border-radius: 7px; background: white; }
+.sales-import-actions small { padding-bottom: 12px; }
+.sales-import-body details { margin-top: 12px; }
+.sales-guide { padding: 0; margin: 12px 0; }
 .sales-menu-ids { columns: 2 220px; padding-left: 20px; line-height: 1.8; }
 .sales-preview .table-wrap { padding: 0; margin: 12px 0; }
 .sales-preview select { padding: 7px; border: 1px solid #dfe5d8; border-radius: 7px; background: white; }
