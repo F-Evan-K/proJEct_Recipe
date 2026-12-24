@@ -89,7 +89,7 @@ Kalau Vite memilih port lain, buka alamat **Local** yang ditampilkan terminal. T
 ## Forecasting dan impor penjualan
 
 1. Masuk ke **AI Forecasting**. Catat penjualan satu per satu atau unduh template dari **Impor riwayat penjualan**.
-2. Isi CSV UTF-8 dengan `menu_id,tanggal,porsi,kondisi`. Lihat ID menu di halaman impor. Pakai format tanggal `YYYY-MM-DD` dan kondisi `normal`, `stockout`, atau `tutup`. Pakai 0 porsi untuk hari tutup.
+2. Template sudah berisi tanggal, hari, ID menu, dan nama menu untuk 7, 30, atau 84 hari terakhir. Isi kolom `porsi`, lalu ubah `kondisi` menjadi `stockout` atau `tutup` bila perlu. Baris yang porsinya kosong dilewati, sedangkan 0 berarti buka tetapi tidak ada yang terjual. Simpan tetap sebagai CSV. Tanggal yang diubah Excel menjadi `24/12/2026` atau `12/24/2026` tetap terbaca karena dicocokkan dengan kolom `hari`. File lama dengan empat kolom `menu_id,tanggal,porsi,kondisi` dan tanggal `YYYY-MM-DD` tetap diterima.
 3. Klik **Periksa CSV**. Tinjau mana yang baru atau akan diganti, perbaiki baris yang bermasalah, lalu simpan. Satu file dapat berisi hingga 1.000 catatan.
 4. Setelah semua catatan hari ini masuk, klik **Jalankan estimasi**. Estimasi bisa disalin ke draft **Kitchen Planner** jika seluruh menu memenuhi syarat. Admin meninjau dan menyetujui draft secara terpisah.
 

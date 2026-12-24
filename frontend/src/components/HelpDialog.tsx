@@ -10,7 +10,7 @@ type Step = { title: string; text: string; page: Page; adminOnly?: boolean };
 const steps: Step[] = [
   {
     title: "Catat penjualan harian",
-    text: "Isi porsi terjual per menu setiap hari, atau impor CSV (menu_id,tanggal,porsi,kondisi). Tandai hari tutup dan stok habis supaya estimasi tidak bias.",
+    text: "Isi porsi terjual per menu setiap hari, atau unduh template CSV yang tanggal dan menunya sudah terisi lalu impor. Tandai hari tutup dan stok habis supaya estimasi tidak bias.",
     page: "AI Forecasting",
   },
   {

@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent } from "react";
 import { Download, Upload } from "lucide-react";
 import { ApiError, apiRequest } from "../services/api";
+import { jakartaToday } from "../types/forecast";
+import { buildSalesTemplate } from "../utils/sales-template";
 
 type Condition = "normal" | "stockout" | "tutup";
 type Action = "create" | "update" | "unchanged";
@@ -17,6 +19,7 @@ type Preview = {
   issues: { line: number; message: string }[];
   counts: Counts;
   fingerprint: string | null;
+  skipped?: number;
 };
 type Props = {
   menus: { id: number; name: string }[];
@@ -28,7 +31,11 @@ type Props = {
 const actions: Record<Action, string> = { create: "Tambah", update: "Ganti", unchanged: "Sama" };
 const conditions: Record<Condition, string> = { normal: "Normal", stockout: "Kehabisan stok", tutup: "Tutup" };
 const pageSize = 25;
-const template = "data:text/csv;charset=utf-8," + encodeURIComponent("menu_id,tanggal,porsi,kondisi\r\n");
+const templateRanges = [
+  { days: 7, label: "7 hari terakhir" },
+  { days: 30, label: "30 hari terakhir" },
+  { days: 84, label: "84 hari terakhir" },
+];
 
 export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
   const [file, setFile] = useState<File | null>(null);
@@ -38,6 +45,19 @@ export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
   const [done, setDone] = useState<Counts | null>(null);
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Action | "all">("all");
+  const [templateDays, setTemplateDays] = useState(7);
+  const template = buildSalesTemplate(menus, templateDays, jakartaToday());
+
+  function downloadTemplate() {
+    const today = jakartaToday();
+    const { csv: content, from } = buildSalesTemplate(menus, templateDays, today);
+    const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `template-penjualan_${from}_sd_${today}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
@@ -55,11 +75,13 @@ export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
     setError("");
     try {
       if (file.size > 60000) throw Error("Ukuran CSV maksimal 60 KB.");
+      const content = await file.arrayBuffer();
       let source: string;
       try {
-        source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+        source = new TextDecoder("utf-8", { fatal: true }).decode(content);
       } catch {
-        throw Error("File tidak dapat dibaca. Simpan sebagai CSV UTF-8 lalu coba lagi.");
+        // Excel's plain "CSV" option saves accented menu names in this older encoding.
+        source = new TextDecoder("windows-1252").decode(content);
       }
       const result = await apiRequest<Preview>("/sales/import/preview", {
         method: "POST",
@@ -109,15 +131,39 @@ export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
           <h3 id="sales-import-title">Impor riwayat penjualan</h3>
           <p>Masukkan hingga 1.000 total harian per file. Periksa perubahan sebelum menyimpan.</p>
         </div>
-        <a className="button white" href={template} download="template-penjualan.csv">
-          <Download size={16} /> Unduh template
-        </a>
       </div>
       <div className="sales-import-body">
+        <h4>1. Unduh template</h4>
+        <p>Tanggal dan menu sudah terisi. Kamu tinggal mengisi porsi yang terjual.</p>
+        <div className="sales-import-actions">
+          <label>Rentang tanggal
+            <select value={templateDays} onChange={event => setTemplateDays(Number(event.target.value))}>
+              {templateRanges.map(range => <option key={range.days} value={range.days}>{range.label}</option>)}
+            </select>
+          </label>
+          <button type="button" className="button white" disabled={!template.rows} onClick={downloadTemplate}>
+            <Download size={16} /> Unduh template
+          </button>
+          {template.rows > 0 && <small>
+            {template.days} hari × {menus.length} menu = {template.rows} baris
+            {template.days < templateDays && ". Rentang dipendekkan supaya muat dalam satu file"}
+          </small>}
+        </div>
+        <h4>2. Isi di Excel atau Google Sheets</h4>
+        <div className="table-wrap sales-guide">
+          <table>
+            <thead><tr><th>Kondisi hari itu</th><th>Kolom porsi</th><th>Kolom kondisi</th></tr></thead>
+            <tbody>
+              <tr><td>Buka, stok cukup</td><td>Jumlah terjual, atau 0 jika tidak ada yang terjual</td><td><code>normal</code></td></tr>
+              <tr><td>Buka, stok habis</td><td>Jumlah terjual sebelum habis</td><td><code>stockout</code></td></tr>
+              <tr><td>Tutup</td><td>0 atau kosong</td><td><code>tutup</code></td></tr>
+              <tr><td>Belum dicatat</td><td>Biarkan kosong</td><td><code>normal</code></td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Isi tanggal dalam format YYYY-MM-DD. Gunakan <code>normal</code>, <code>stockout</code>,
-          {" "}atau <code>tutup</code> pada kolom kondisi. Hari tutup harus berisi 0 porsi.
-          Simpan sebagai CSV UTF-8.
+          Kolom lain tidak perlu diubah. Kalau tanggal tampil <code>######</code> di Excel, lebarkan kolomnya.
+          Simpan tetap sebagai CSV, bukan Excel (.xlsx).
         </p>
         <details>
           <summary>Lihat ID menu aktif</summary>
@@ -127,6 +173,7 @@ export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
             </ul>
           ) : <p>Tambahkan menu dari Menu &amp; Resep.</p>}
         </details>
+        <h4>3. Periksa dan simpan</h4>
         <div className="sales-import-actions">
           <label>File CSV
             <input type="file" accept=".csv,text/csv" disabled={busy} onChange={chooseFile} />
@@ -144,6 +191,7 @@ export function SalesCsvImport({ menus, busy, setBusy, onImported }: Props) {
           <div className="sales-preview">
             <p role="status">
               {preview.counts.create} tambah · {preview.counts.update} ganti · {preview.counts.unchanged} sama · {preview.issues.length} bermasalah
+              {preview.skipped ? ` · ${preview.skipped} belum diisi, dilewati` : ""}
             </p>
             {visibleIssues.length > 0 && (
               <div className="forecast-alert" role="alert">
